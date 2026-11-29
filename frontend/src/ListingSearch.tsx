@@ -24,44 +24,63 @@ export function ListingSearch() {
   const [endDate, setEndDate] = useState("");
 
   // Load listings from the existing backend.
+    
+  // Fetch listings using the backend's full-text search.
   useEffect(() => {
     const controller = new AbortController();
 
-    async function loadListings() {
-      try {
-        const response = await fetch("/api/listings", {
-          signal: controller.signal,
-        });
+    // Wait briefly while the user types.
+    const timeout = setTimeout(() => {
+      async function loadListings() {
+        setLoading(true);
+        setError("");
 
-        if (!response.ok) {
-          throw new Error("Could not load listings.");
-        }
+        try {
+          const query = search.trim();
 
-        const data: unknown = await response.json();
+          const url = query
+            ? `/api/listings?q=${encodeURIComponent(query)}`
+            : "/api/listings";
 
-        if (!Array.isArray(data)) {
-          throw new Error("Invalid listings response.");
-        }
+          const response = await fetch(url, {
+            signal: controller.signal,
+          });
 
-        if (!controller.signal.aborted) {
-          setListings(data as Listing[]);
-        }
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          setError(
-            err instanceof Error ? err.message : "Loading failed."
-          );
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
+          if (!response.ok) {
+            throw new Error("Could not load listings.");
+          }
+
+          const data: unknown = await response.json();
+
+          if (!Array.isArray(data)) {
+            throw new Error("Invalid listings response.");
+          }
+
+          if (!controller.signal.aborted) {
+            setListings(data as Listing[]);
+          }
+        } catch (err) {
+          if (!controller.signal.aborted) {
+            setError(
+              err instanceof Error ? err.message : "Loading failed."
+            );
+          }
+        } finally {
+          if (!controller.signal.aborted) {
+            setLoading(false);
+          }
         }
       }
-    }
 
-    void loadListings();
-    return () => controller.abort();
-  }, []);
+      void loadListings();
+    }, search.trim() ? 300 : 0);
+
+    return () => {
+      clearTimeout(timeout);
+      controller.abort();
+    };
+  }, [search]);
+
 
   // Get available categories and locations.
   const categories = useMemo(
@@ -85,16 +104,14 @@ export function ListingSearch() {
   );
 
   // Apply every active filter together.
+  
+  // Keep filtering backend results by type, category,
+  // location, and date without changing relevance order.
   const filteredListings = useMemo(() => {
     if (invalidDates) return [];
 
-    const query = search.trim().toLowerCase();
-
     return listings.filter((item) => {
-      const text = `${item.title} ${item.description}`.toLowerCase();
       const itemDate = item.listing_date?.slice(0, 10) ?? "";
-
-      const matchesSearch = !query || text.includes(query);
 
       const matchesStatus =
         !status || item.status.toLowerCase() === status;
@@ -112,7 +129,6 @@ export function ListingSearch() {
         !endDate || (itemDate !== "" && itemDate <= endDate);
 
       return (
-        matchesSearch &&
         matchesStatus &&
         matchesCategory &&
         matchesLocation &&
@@ -122,7 +138,6 @@ export function ListingSearch() {
     });
   }, [
     listings,
-    search,
     status,
     category,
     location,
@@ -130,6 +145,7 @@ export function ListingSearch() {
     endDate,
     invalidDates,
   ]);
+
 
   function clearFilters() {
     setSearch("");
@@ -236,7 +252,7 @@ export function ListingSearch() {
 
           {filteredListings.length === 0 ? (
             <p role="status">
-              {listings.length === 0
+              {!search.trim() && listings.length === 0
                 ? "No listings have been posted yet."
                 : "No matching listings found. Try changing your search or clearing the filters."}
             </p>
