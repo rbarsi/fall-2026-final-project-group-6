@@ -1,7 +1,9 @@
 import{AuthForms} from "./AuthForms";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Routes, Route, Link, useLocation } from "react-router-dom";
+import { getCurrentUser, type User } from "./auth";
 import ListingForm from './Components/listingForm';
+import { ListingDetail  } from "./ListingDetail";
 import Listings from '../src/listings';
 import { Home } from './Home';
 import { ListingSearch } from "./ListingSearch";
@@ -10,7 +12,14 @@ import { MyListings } from './MyListings';
 
 export function App() {
   const [status, setStatus] = useState("Not checked");
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const location = useLocation();
+
+  useEffect(() => {
+    getCurrentUser()
+      .then((user) => setCurrentUser(user))
+      .catch(() => setCurrentUser(null));
+  }, [location.pathname]);
 
   const getLinkStyle = (path: string) => ({
     textDecoration: 'none',
@@ -53,6 +62,7 @@ export function App() {
 
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/listings/:id" element={<ListingDetail currentUser={currentUser} />} />
         <Route path="/create" element={<ListingForm />} />
         <Route path="/search" element={<ListingSearch />} />
         <Route path="my-listings" element={<MyListings />}/>

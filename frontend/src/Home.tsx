@@ -252,14 +252,20 @@ export function Home() {
                     </span>
                 </div>
                             
-                    <h4 style={{ margin: '8px 0 4px 0' }}>{item.title}</h4>
+                    <h4 style={{ margin: '8px 0 4px 0' }}>
+                        <Link to={`/listings/${item.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                        {item.title}
+                        </Link>
+                    </h4>
                     {item.location && (
                         <p style={{ color: '#555', fontSize: '13px', margin: '0 0 6px 0' }}>Location: {item.location}</p>
                     )}
                     <p style={{ color: '#667', margin: '0 0 10px 0' }}>{item.description}</p>
 
                     <div style={{ display: 'flex', gap: '15px', alignItems: 'center', marginTop: '12px' }}>
-                        <Link to={`/listings/${item.id}`} style={{ color: '#0a4b32', fontWeight: 'bold', textDecoration: 'none' }}></Link>
+                        <Link to={`/listings/${item.id}`} style={{ color: '#0a4b32', fontWeight: 'bold', textDecoration: 'none' }}>
+                        View &amp; Comment
+                        </Link>
                         <button
                             onClick={() => handleStartEdit(item)}
                             style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontSize: '13px', padding: 0, textDecoration: 'underline' }}
@@ -273,8 +279,6 @@ export function Home() {
                                     Permanent Delete
                                 </button>
                         </div>
-                    <Link to={`/listings/${item.id}`} style={{ color: '#0a4b32', fontWeight: 'bold', textDecoration: 'none' }}>
-                    </Link>
                     </>
                   )}
                 </div>
