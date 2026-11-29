@@ -153,7 +153,7 @@ router.put('/:id', requireAuth, async (req, res) => {
             }
             updateData.status = cleanStatus;
 
-            if (status == 'reunited' && existingListing.status != 'reunited') {
+            if (cleanStatus == 'reunited' && existingListing.status != 'reunited') {
                 const now = new Date();
                 const year = now.getFullYear();
                 const month = String(now.getMonth() + 1).padStart(2, '0');

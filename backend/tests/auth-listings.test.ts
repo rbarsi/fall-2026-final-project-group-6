@@ -269,6 +269,20 @@ describe("Login API", () => {
   });
 });
 
+// Sign up and log in, returning an agent that keeps the session
+async function loginAs(user: typeof testUser) {
+  await request(app).post("/api/auth/signup").send(user);
+
+  const agent = request.agent(app);
+
+  await agent.post("/api/auth/login").send({
+    email: user.email,
+    password: user.password
+  });
+
+  return agent;
+}
+
 // LISTINGS API TESTS
 
 describe("Listings API", () => {
@@ -280,6 +294,33 @@ describe("Listings API", () => {
 
     expect(response.status).toBe(401);
   });
+
+    it("keeps the original reunited_on date when editing an already-reunited listing", async () => {
+    const agent = await loginAs(testUser);
+    const created = await agent.post("/api/listings").send(testListing);
+
+    // MARK as reunited
+    await agent
+      .put(`/api/listings/${created.body.id}`)
+      .send({ status: "reunited" });
+
+    // Backdates reunited_on directly to test simulation of previous dates
+    await pool.query(
+      "UPDATE listings SET reunited_on = $1 where id = $2",
+      ["2026-11-01", created.body.id]
+    );
+
+    // EDIT title during status "reunited" is still being sent
+    const editRes = await agent
+      .put(`/api/listings/${created.body.id}`)
+      .send({ title: "Updated Title", status: "reunited" });
+
+    expect(editRes.status).toBe(200);
+
+    const response = await request(app).get(`/api/listings/${created.body.id}`);
+    expect(response.body.title).toBe("Updated Title");
+    expect(response.body.reunited_on.slice(0, 10)).toBe("2026-11-01");
+  })
 
   it("creates a listing when logged in", async () => {
     // Create account
@@ -392,21 +433,34 @@ describe("Listings API", () => {
 
 // CAMPUS LOCATION TESTS
 
-// Sign up and log in, returning an agent that keeps the session
-async function loginAs(user: typeof testUser) {
-  await request(app).post("/api/auth/signup").send(user);
-
-  const agent = request.agent(app);
-
-  await agent.post("/api/auth/login").send({
-    email: user.email,
-    password: user.password
-  });
-
-  return agent;
-}
-
 describe("Campus locations", () => {
+
+  it("sets reunited_on to today when updating status to 'Reunited'", async () => {
+    const agent = await loginAs(testUser);
+    const created = await agent.post("/api/listings").send(testListing)
+    
+    expect(created.status).toBe(201);
+    
+    const update = await agent
+        .put(`/api/listings/${created.body.id}`)
+        .send({ status: "Reunited" });
+      
+    expect(update.status).toBe(200);
+  
+    const response = await request(app)
+          .get(`/api/listings/${created.body.id}`);
+        
+    expect(response.status).toBe(200);
+    expect(response.body.status).toBe("reunited");
+    
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    const expectedDate = `${year}-${month}-${day}`;
+  
+    expect(response.body.reunited_on.slice(0, 10)).toBe(expectedDate);
+  });
 
   it("lists campus locations with coordinates", async () => {
     const response = await request(app).get("/api/locations");

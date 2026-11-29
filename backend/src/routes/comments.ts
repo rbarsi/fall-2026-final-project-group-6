@@ -36,7 +36,9 @@ router.get("/listing/:listingId", async (req, res) => {
         // Retrieve comments for this listing
         const comments = await (db as any)
             .selectFrom("comments")
-            .selectAll()
+            .innerJoin("users", "users.id", "comments.user_id")
+            .selectAll("comments")
+            .select("users.username as author_name")
             .where("listing_id", "=", listingId)
             .orderBy("created_at", "asc")
             .execute();
