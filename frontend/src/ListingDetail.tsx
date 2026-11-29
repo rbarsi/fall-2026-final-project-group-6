@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams, } from "react-router-dom";
-import { getCurrentUser, type User } from "./auth";
+import { type User } from "./auth";
 import { CommentSection } from "./Components/CommentSection";
 
 type Listing = {
@@ -73,7 +73,7 @@ export function ListingDetail ({currentUser }: ListingDetailProps) {
             <article style={{ border: "1px solid #ccc", padding: "20px", borderRadius: "6px", marginTop: "15px" }}>
                 <h2>{listing.title}</h2>
                 <p><strong>Category:</strong> {listing.category}</p>
-                {listing.location && <p><strong>Status:</strong> {listing.location}</p>}
+                {listing.location && <p><strong>Location:</strong> {listing.location}</p>}
                 {listing.status && <p><strong>Status:</strong> {listing.status}</p>}
                 <p>{listing.description}</p>
                 {listing.created_at && (
