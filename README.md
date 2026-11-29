@@ -4,6 +4,10 @@ Group 6 final project, built with TypeScript.
 
 **Find My Item!** is the release name for **Campus Lost and Found**, a mobile-friendly website that helps UNC Charlotte students find lost belongings and return items they have found on campus.
 
+**Live site:** https://fall-2026-final-project-group-6.onrender.com
+
+The site runs on a free hosting plan, so the first visit after about 15 minutes without traffic can take up to a minute to load.
+
 ## Project overview
 
 Students often lose personal items such as keys, wallets, water bottles, and electronics. Today they rely on social media, group chats, or word of mouth to find them.
@@ -45,7 +49,7 @@ npm run dev:frontend
 
 Open the URL printed by Vite (normally http://localhost:5173) and click **Check connection**. The backend runs on port 3000. Postgres uses host port 5433 to avoid conflicting with earlier class databases. These database credentials are for local development only.
 
-The Vite development proxy forwards `/api` requests to Express, so frontend code should call `/api/...` rather than `http://localhost:3000`. Production hosting will need its own API routing configuration.
+The Vite development proxy forwards `/api` requests to Express, so frontend code should call `/api/...` rather than `http://localhost:3000`. In production, Express serves the frontend and the API from the same address (see [Deployment](#deployment)).
 
 ### Database migrations
 
@@ -147,6 +151,15 @@ npm start       # runs migrations, then starts the server
 ```
 
 Production needs `DATABASE_URL`, `SESSION_SECRET`, and `NODE_ENV=production`. The host's `PORT` is used automatically.
+
+The [live site](https://fall-2026-final-project-group-6.onrender.com) is hosted on Render as one Web Service with a Render Postgres database:
+
+- **Build command:** `npm ci --include=dev && npm run build`
+- **Start command:** `npm start`
+- **Health check path:** `/api/health/database`
+- **Environment variables:** `DATABASE_URL` (the database's internal URL), `SESSION_SECRET`, `NODE_ENV=production`, and `NODE_VERSION=22`
+
+Render deploys `main` automatically after each merge. Because `npm start` runs migrations first, a migration that fails stops the deploy, and the previous version keeps running. Never rename or edit a merged migration.
 
 ## Releases
 
