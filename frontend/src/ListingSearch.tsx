@@ -180,6 +180,7 @@ export function ListingSearch() {
             <option value="">All Listings</option>
             <option value="lost">Lost</option>
             <option value="found">Found</option>
+            <option value="reunited">Reunited</option>
           </select>
         </label>
 
