@@ -10,8 +10,30 @@ type Listing = {
     description: string;
     location?: string;
     status?: string;
+    listing_date?: string | null;
+    reunited_on?: string | null;
     created_at?: string;
 };
+
+// Show a date-only value (YYYY-MM-DD) as the same calendar day in every time zone
+function formatDateOnly(value: string) {
+    const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+    return new Date(year, month - 1, day).toLocaleDateString('en-US');
+}
+
+function statusLabel(listing: Listing) {
+    if (listing.status == 'reunited') {
+        return listing.reunited_on ? `Reunited on ${formatDateOnly(listing.reunited_on)}` : 'Reunited';
+    }
+    if (listing.status == 'found') return 'Found';
+    return 'Lost';
+}
+
+function dateLabel(status?: string) {
+    if (status == 'lost') return 'Date lost';
+    if (status == 'found') return 'Date found';
+    return 'Date';
+}
 
 type ListingDetailProps = {
     currentUser: User | null;
@@ -72,9 +94,13 @@ export function ListingDetail ({currentUser }: ListingDetailProps) {
 
             <article style={{ border: "1px solid #ccc", padding: "20px", borderRadius: "6px", marginTop: "15px" }}>
                 <h2>{listing.title}</h2>
+                <p><strong>Status:</strong> {statusLabel(listing)}</p>
                 <p><strong>Category:</strong> {listing.category}</p>
-                {listing.location && <p><strong>Location:</strong> {listing.location}</p>}
-                {listing.status && <p><strong>Status:</strong> {listing.status}</p>}
+                <p><strong>Location:</strong> {listing.location || "Not specified"}</p>
+                <p>
+                    <strong>{dateLabel(listing.status)}:</strong>{" "}
+                    {listing.listing_date ? formatDateOnly(listing.listing_date) : "Not specified"}
+                </p>
                 <p>{listing.description}</p>
                 {listing.created_at && (
                     <small>Posted on {new Date(listing.created_at).toLocaleDateString()}</small>
