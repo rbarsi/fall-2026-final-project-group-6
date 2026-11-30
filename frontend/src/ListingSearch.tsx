@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 
 type Listing = {
   id: number;
@@ -314,12 +315,10 @@ export function ListingSearch() {
           ) : (
             <div className="listing-results">
               {filteredListings.map((item) => (
-                <article
-                  className="listing-card"
-                  key={item.id}
-                >
-                  <h3>{item.title}</h3>
-
+                <article className="listing-card" key={item.id}>
+                  <h3>
+                    <Link to={`/listings/${item.id}`}>{item.title}</Link>
+                  </h3>
                   <p>{item.description}</p>
 
                   <p>
@@ -341,6 +340,7 @@ export function ListingSearch() {
                     {item.listing_date?.slice(0, 10) ||
                       "Not specified"}
                   </p>
+                  <Link to={`/listings/${item.id}`}>View &amp; Comment</Link>
                 </article>
               ))}
             </div>

@@ -36,12 +36,27 @@ router.get("/listing/:listingId", async (req, res) => {
         // Retrieve comments for this listing
         const comments = await (db as any)
             .selectFrom("comments")
-            .innerJoin("users", "users.id", "comments.user_id")
-            .selectAll("comments")
-            .select("users.username as author_name")
-            .where("listing_id", "=", listingId)
-            .orderBy("created_at", "asc")
+
+            // Connect each comment with its author
+            .innerJoin("users", "comments.user_id", "users.id")
+
+            // Select only the fields we want to return
+            .select([
+                "comments.id",
+                "comments.content",
+                "comments.user_id",
+                "comments.listing_id",
+                "comments.created_at",
+                "users.username as author_name"
+            ])
+
+            // Only comments belonging to the requested listing
+            .where("comments.listing_id", "=", listingId)
+
+            // Oldest comments first
+            .orderBy("comments.created_at", "asc")
             .execute();
+
 
         return res.status(200).json(comments);
 

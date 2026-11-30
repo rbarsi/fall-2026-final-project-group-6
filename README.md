@@ -86,7 +86,6 @@ Stop the database with `docker compose stop`. This preserves local data. Keep `.
 | POST | `/api/comments` | Yes |
 | PUT / DELETE | `/api/comments/:id` | Yes (author only) |
 | GET | `/api/users/:id` | No (returns only `id` and `username`) |
-| PUT | `/api/users/:id` | Yes (your own account) |
 
 Creating a listing requires `title`, `description`, `category`, `status` (`lost` or `found`), `location_id`, and `listing_date` (`YYYY-MM-DD`).
 
@@ -160,6 +159,14 @@ The [live site](https://fall-2026-final-project-group-6.onrender.com) is hosted 
 - **Environment variables:** `DATABASE_URL` (the database's internal URL), `SESSION_SECRET`, `NODE_ENV=production`, and `NODE_VERSION=22`
 
 Render deploys `main` automatically after each merge. Because `npm start` runs migrations first, a migration that fails stops the deploy, and the previous version keeps running. Never rename or edit a merged migration.
+
+## Security
+
+- Logins are rate limited: after 10 failed attempts for the same email, more attempts from that address get 429 for 15 minutes. Sign-ups are limited to 50 per hour per address.
+- Requests that change data (`POST`, `PUT`, `DELETE`) from another website are rejected with 403.
+- Security headers (Content-Security-Policy and others) are added with `helmet`. Any new outside service, such as maps or image hosting, must be allowed in the Content-Security-Policy.
+
+See the [security review](docs/security-review.md) for what was checked and the results.
 
 ## Releases
 
