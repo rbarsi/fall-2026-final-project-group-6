@@ -161,6 +161,14 @@ The [live site](https://fall-2026-final-project-group-6.onrender.com) is hosted 
 
 Render deploys `main` automatically after each merge. Because `npm start` runs migrations first, a migration that fails stops the deploy, and the previous version keeps running. Never rename or edit a merged migration.
 
+## Security
+
+- Logins are rate limited: after 10 failed attempts for the same email, more attempts from that address get 429 for 15 minutes. Sign-ups are limited to 50 per hour per address.
+- Requests that change data (`POST`, `PUT`, `DELETE`) from another website are rejected with 403.
+- Security headers (Content-Security-Policy and others) are added with `helmet`. Any new outside service, such as maps or image hosting, must be allowed in the Content-Security-Policy.
+
+See the [security review](docs/security-review.md) for what was checked and the results.
+
 ## Releases
 
 Releases are published as **Find My Item!** on the [Releases page](https://github.com/rbarsi/fall-2026-final-project-group-6/releases). Tags use the `V0.x.y` format.

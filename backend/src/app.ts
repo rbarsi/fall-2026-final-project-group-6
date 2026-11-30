@@ -16,7 +16,14 @@ import { router as usersRouter } from "./routes/users.js";
 
 import { requireAuth } from "./middleware/requireAuth.js";
 import { profileRouter } from "./routes/profile.js";
+import helmet from "helmet";
+import { loginAccountLimiter, loginAddressLimiter, signupLimiter } from "./middleware/rateLimit.js";
+import { requireSameOrigin } from "./middleware/sameOrigin.js";
 export const app = express();
+
+// Security headers (Content-Security-Policy, HSTS, no MIME sniffing, no framing, etc.).
+// Helmet also removes the X-Powered-By header, which tells attackers we use Express.
+app.use(helmet());
 
 const isProduction = process.env.NODE_ENV === "production";
 
@@ -34,6 +41,13 @@ app.use(cors({
 app.use(express.json());
 //new
 app.use(sessionMiddleware);
+
+// Reject requests that change data when they come from another website (CSRF)
+app.use("/api", requireSameOrigin);
+
+// Limit repeated login and sign-up attempts (runs after express.json so it can read the email)
+app.use("/api/auth/login", loginAddressLimiter, loginAccountLimiter);
+app.use("/api/auth/signup", signupLimiter);
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
