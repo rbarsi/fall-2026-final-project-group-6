@@ -86,7 +86,6 @@ Stop the database with `docker compose stop`. This preserves local data. Keep `.
 | POST | `/api/comments` | Yes |
 | PUT / DELETE | `/api/comments/:id` | Yes (author only) |
 | GET | `/api/users/:id` | No (returns only `id` and `username`) |
-| PUT | `/api/users/:id` | Yes (your own account) |
 
 Creating a listing requires `title`, `description`, `category`, `status` (`lost` or `found`), `location_id`, and `listing_date` (`YYYY-MM-DD`).
 

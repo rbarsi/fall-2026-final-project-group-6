@@ -270,34 +270,34 @@ describe("Comments API", () => {
     });
 
     //new test for #57
-    it("returns the author's username with comments", async () => {
+    
+    it("returns the author's name with comments", async () => {
         // Create a student, listing, and comment
         const data = await createTestComment();
 
-        // Retrieve comments for that listing
+        // Retrieve comments for the listing
         const response = await request(app)
             .get(`/api/comments/listing/${data.listingId}`);
 
-        // The request should succeed
         expect(response.status).toBe(200);
-
-        // Check that a comment was returned
         expect(response.body.length).toBe(1);
 
         const returnedComment = response.body[0];
 
-        // The author's username should be included
-        expect(returnedComment.username).toBe("Student A");
+        // Verify the correct author field
+        expect(returnedComment.author_name).toBe("Student A");
 
-        // The author's ID should still be included
+        // Verify the author ID
         expect(returnedComment.user_id).toBe(data.owner.id);
 
-        // Private user fields must not be included
+        // Ensure the old field name is not returned
+        expect(returnedComment.username).toBeUndefined();
+
+        // Private account information must not be exposed
         expect(returnedComment.email).toBeUndefined();
         expect(returnedComment.password).toBeUndefined();
         expect(returnedComment.password_hash).toBeUndefined();
     });
-
 });
 
 // ISSUE #21 - PERMISSIONS TESTS

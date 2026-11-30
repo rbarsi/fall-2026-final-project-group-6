@@ -47,7 +47,7 @@ router.get("/listing/:listingId", async (req, res) => {
                 "comments.user_id",
                 "comments.listing_id",
                 "comments.created_at",
-                "users.username as username"
+                "users.username as author_name"
             ])
 
             // Only comments belonging to the requested listing
