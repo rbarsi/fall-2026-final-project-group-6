@@ -67,8 +67,7 @@ export function ListingSearch() {
   useEffect(() => {
     const controller = new AbortController();
 
-    setLoading(true);
-    setError("");
+   
 
     // Debounce searches to avoid excessive API requests.
     const timeout = setTimeout(() => {
