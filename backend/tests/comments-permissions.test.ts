@@ -9,13 +9,15 @@ import {
 
 import request from "supertest";
 import pg from "pg";
-import type { Express } from "express";
-import type { Kysely } from "kysely";
 
-let app: Express;
+// Import the application directly
+import { app } from "../src/app.js";
+import { db as database } from "../src/db/database.js";
+import { sessionPool } from "../src/session.js";
+
+// Test database connection
 let pool: pg.Pool;
-let database: Kysely<any>;
-let sessionPool: pg.Pool;
+
 
 // First test account
 const studentA = {
@@ -42,37 +44,32 @@ const testListing = {
 };
 
 // Set up the test database
+
 beforeAll(async () => {
     const testUrl = process.env.TEST_DATABASE_URL;
 
+    // Make sure the test database is configured
     if (!testUrl) {
         throw new Error("TEST_DATABASE_URL is missing");
     }
 
-    // Prevent using the normal development database
-    if (
-        new URL(testUrl).pathname !==
-        "/campus_lost_found_test"
-    ) {
+    // Protect the regular development database
+    if (new URL(testUrl).pathname !== "/campus_lost_found_test") {
         throw new Error("Must use the test database");
     }
 
-    process.env.DATABASE_URL = testUrl;
-    process.env.SESSION_SECRET = "test-only-session-secret";
-    process.env.NODE_ENV = "test";
-
-    const appModule = await import("../src/app.js");
-    const dbModule = await import("../src/db/database.js");
-    const sessionModule = await import("../src/session.js");
-
-    app = appModule.app;
-    database = dbModule.db;
-    sessionPool = sessionModule.sessionPool;
-
+    // Create a connection to the test database
     pool = new pg.Pool({
-        connectionString: testUrl
+        connectionString: testUrl,
+        connectionTimeoutMillis: 5000
     });
-});
+
+    // Check database connectivity
+    await pool.query("SELECT 1");
+
+    console.log("Test database connected successfully");
+}, 30000);
+
 
 // Clean up test data
 async function clearTestData() {
@@ -271,6 +268,36 @@ describe("Comments API", () => {
 
         expect(response.status).toBe(404);
     });
+
+    //new test for #57
+    it("returns the author's username with comments", async () => {
+        // Create a student, listing, and comment
+        const data = await createTestComment();
+
+        // Retrieve comments for that listing
+        const response = await request(app)
+            .get(`/api/comments/listing/${data.listingId}`);
+
+        // The request should succeed
+        expect(response.status).toBe(200);
+
+        // Check that a comment was returned
+        expect(response.body.length).toBe(1);
+
+        const returnedComment = response.body[0];
+
+        // The author's username should be included
+        expect(returnedComment.username).toBe("Student A");
+
+        // The author's ID should still be included
+        expect(returnedComment.user_id).toBe(data.owner.id);
+
+        // Private user fields must not be included
+        expect(returnedComment.email).toBeUndefined();
+        expect(returnedComment.password).toBeUndefined();
+        expect(returnedComment.password_hash).toBeUndefined();
+    });
+
 });
 
 // ISSUE #21 - PERMISSIONS TESTS
@@ -364,51 +391,75 @@ describe("Permissions API", () => {
         expect(listing.status).toBe(200);
     });
 
-    // Test 13: Cannot edit another user's account
-    it("rejects editing another user's account", async () => {
+    // Issue #59: Profile updates affect only the signed-in user
+    it("updates only the logged-in user's account", async () => {
         const owner = await createStudent(studentA);
         const other = await createStudent(studentB);
 
+        // Student B changes their own name, not Student A's
         const response = await other.agent
-            .put(`/api/users/${owner.id}`)
+            .put("/api/profile")
             .send({
-                username: "Unauthorized Name"
+                name: "Updated Student B",
+                email: studentB.email
             });
 
-        expect(response.status).toBe(403);
+        expect(response.status).toBe(200);
+        expect(response.body.user.name).toBe("Updated Student B");
 
-        const profile = await request(app)
+        // Confirm Student A's username was not changed
+        const ownerProfile = await request(app)
             .get(`/api/users/${owner.id}`);
 
-        expect(profile.body.username).toBe(studentA.name);
+        expect(ownerProfile.status).toBe(200);
+        expect(ownerProfile.body.username).toBe(studentA.name);
     });
 
-    // Test 14: Can edit your own account
+    // Issue #59: Students can change their own profile
     it("allows users to update their own account", async () => {
+        const user = await createStudent(studentA);
+
+        const response = await user.agent
+            .put("/api/profile")
+            .send({
+                name: "Updated Student",
+                email: studentA.email
+            });
+
+        expect(response.status).toBe(200);
+        expect(response.body.user.name).toBe("Updated Student");
+
+        // Verify the updated username is visible in the public lookup
+        const profile = await request(app)
+            .get(`/api/users/${user.id}`);
+
+        expect(profile.status).toBe(200);
+        expect(profile.body.username).toBe("Updated Student");
+    });
+
+    // Issue #59: Profile updates require authentication
+    it("rejects account updates without login", async () => {
+        const response = await request(app)
+            .put("/api/profile")
+            .send({
+                name: "Unauthorized User",
+                email: studentA.email
+            });
+
+        expect(response.status).toBe(401);
+    });
+
+    // Issue #59: The duplicate user update endpoint has been removed
+    it("rejects updates through the old users route", async () => {
         const user = await createStudent(studentA);
 
         const response = await user.agent
             .put(`/api/users/${user.id}`)
             .send({
-                username: "Updated Student"
+                username: "Changed Through Old Route"
             });
 
-        expect(response.status).toBe(200);
-        expect(response.body.username)
-            .toBe("Updated Student");
-    });
-
-    // Test 15: Cannot edit accounts without login
-    it("rejects account updates without login", async () => {
-        const user = await createStudent(studentA);
-
-        const response = await request(app)
-            .put(`/api/users/${user.id}`)
-            .send({
-                username: "Unauthorized User"
-            });
-
-        expect(response.status).toBe(401);
+        expect(response.status).toBe(404);
     });
 
     // Test 16: Hide private account information
