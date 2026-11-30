@@ -13,6 +13,8 @@ type Listing = {
 
 export function ListingSearch() {
   const [listings, setListings] = useState<Listing[]>([]);
+  const [allListings, setAllListings] = useState<Listing[]>([]);
+  const [filterOptionsError, setFilterOptionsError] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -23,18 +25,54 @@ export function ListingSearch() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
-  // Load listings from the existing backend.
-    
-  // Fetch listings using the backend's full-text search.
+  // Load all listings separately for stable filter options.
   useEffect(() => {
     const controller = new AbortController();
 
-    // Wait briefly while the user types.
+    async function loadFilterOptions() {
+      try {
+        const response = await fetch("/api/listings", {
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error("Could not load filter options.");
+        }
+
+        const data: unknown = await response.json();
+
+        if (!Array.isArray(data)) {
+          throw new Error("Invalid filter options response.");
+        }
+
+        if (!controller.signal.aborted) {
+          setAllListings(data as Listing[]);
+          setFilterOptionsError("");
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setFilterOptionsError(
+            "Could not load category and location options."
+          );
+        }
+      }
+    }
+
+    void loadFilterOptions();
+
+    return () => controller.abort();
+  }, []);
+
+  // Fetch ranked search results from the backend.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    setLoading(true);
+    setError("");
+
+    // Debounce searches to avoid excessive API requests.
     const timeout = setTimeout(() => {
       async function loadListings() {
-        setLoading(true);
-        setError("");
-
         try {
           const query = search.trim();
 
@@ -47,6 +85,15 @@ export function ListingSearch() {
           });
 
           if (!response.ok) {
+            if (
+              response.status === 400 &&
+              query.length > 200
+            ) {
+              throw new Error(
+                "Search must be 200 characters or fewer."
+              );
+            }
+
             throw new Error("Could not load listings.");
           }
 
@@ -62,7 +109,9 @@ export function ListingSearch() {
         } catch (err) {
           if (!controller.signal.aborted) {
             setError(
-              err instanceof Error ? err.message : "Loading failed."
+              err instanceof Error
+                ? err.message
+                : "Loading failed."
             );
           }
         } finally {
@@ -81,32 +130,32 @@ export function ListingSearch() {
     };
   }, [search]);
 
-
-  // Get available categories and locations.
+  // Category options come from ALL listings,
+  // not the current search results.
   const categories = useMemo(
     () =>
-      [...new Set(listings.map((item) => item.category))]
+      [...new Set(allListings.map((item) => item.category))]
         .filter(Boolean)
         .sort(),
-    [listings]
+    [allListings]
   );
 
+  // Location options remain available during searches.
   const locations = useMemo(
     () =>
-      [...new Set(listings.map((item) => item.location))]
+      [...new Set(allListings.map((item) => item.location))]
         .filter((value): value is string => Boolean(value))
         .sort(),
-    [listings]
+    [allListings]
   );
 
+  // Validate the selected date range.
   const invalidDates = Boolean(
     startDate && endDate && startDate > endDate
   );
 
-  // Apply every active filter together.
-  
-  // Keep filtering backend results by type, category,
-  // location, and date without changing relevance order.
+  // Apply filters to backend search results.
+  // Array.filter preserves the backend relevance order.
   const filteredListings = useMemo(() => {
     if (invalidDates) return [];
 
@@ -123,10 +172,12 @@ export function ListingSearch() {
         !location || item.location === location;
 
       const matchesStart =
-        !startDate || (itemDate !== "" && itemDate >= startDate);
+        !startDate ||
+        (itemDate !== "" && itemDate >= startDate);
 
       const matchesEnd =
-        !endDate || (itemDate !== "" && itemDate <= endDate);
+        !endDate ||
+        (itemDate !== "" && itemDate <= endDate);
 
       return (
         matchesStatus &&
@@ -146,7 +197,7 @@ export function ListingSearch() {
     invalidDates,
   ]);
 
-
+  // Reset all search and filter controls.
   function clearFilters() {
     setSearch("");
     setStatus("");
@@ -233,6 +284,10 @@ export function ListingSearch() {
         </label>
       </div>
 
+      {filterOptionsError && (
+        <p role="alert">{filterOptionsError}</p>
+      )}
+
       <button type="button" onClick={clearFilters}>
         Clear Filters
       </button>
@@ -260,22 +315,32 @@ export function ListingSearch() {
           ) : (
             <div className="listing-results">
               {filteredListings.map((item) => (
-                <article className="listing-card" key={item.id}>
+                <article
+                  className="listing-card"
+                  key={item.id}
+                >
                   <h3>{item.title}</h3>
+
                   <p>{item.description}</p>
+
                   <p>
                     <strong>Type:</strong> {item.status}
                   </p>
+
                   <p>
-                    <strong>Category:</strong> {item.category}
+                    <strong>Category:</strong>{" "}
+                    {item.category}
                   </p>
+
                   <p>
                     <strong>Location:</strong>{" "}
                     {item.location || "Not specified"}
                   </p>
+
                   <p>
                     <strong>Date:</strong>{" "}
-                    {item.listing_date?.slice(0, 10) || "Not specified"}
+                    {item.listing_date?.slice(0, 10) ||
+                      "Not specified"}
                   </p>
                 </article>
               ))}
