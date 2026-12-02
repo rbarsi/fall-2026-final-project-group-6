@@ -120,34 +120,36 @@ export function CommentSection({ listingId, currentUser }: CommentSectionProps) 
     
 
     return (
-        <section>
+        <section className="comments">
             <h3>Comments</h3>
-            {error && <p>{error}</p>}
+            {error && <p role="alert" className="form-error">{error}</p>}
 
             {comments.length == 0 ? (
                 <p>No comments yet.</p>
             ) : (
-                <ul>
+                <ul className="comment-list">
                     {comments.map((comment) => (
                         <li key={comment.id}>
                             <strong>{comment.author_name}</strong> {" "} 
                             <span>{new Date(comment.created_at).toLocaleDateString()}</span>
                             {editingId == comment.id ? (
-                                <div>
+                                <div className="form-stack">
                                     <textarea
                                         value={editContent}
                                         onChange={(e) => setEditContent(e.target.value)}
                                     />
-                                    <button type="button" onClick={() => void handleSaveEdit(comment.id)}>Save</button>
-                                    <button type="button" onClick={() => { setEditingId(null); setEditContent(""); }}>Cancel</button>
+                                    <div className="button-row">
+                                        <button type="button" onClick={() => void handleSaveEdit(comment.id)}>Save</button>
+                                        <button type="button" className="button-secondary" onClick={() => { setEditingId(null); setEditContent(""); }}>Cancel</button>
+                                    </div>
                                 </div>
                             ) : (
                             <p>{comment.content}</p>
                         )}
                         {currentUser && currentUser.id == comment.user_id && editingId != comment.id &&  (
-                            <div>
-                                <button type="button" onClick={() => startEditing(comment)}>Edit</button>
-                                <button type="button" onClick={() => void handleDelete(comment.id)}>Delete</button>
+                            <div className="button-row">
+                                <button type="button" className="button-secondary" onClick={() => startEditing(comment)}>Edit</button>
+                                <button type="button" className="button-danger" onClick={() => void handleDelete(comment.id)}>Delete</button>
                             </div>
                         )}
                         </li>
@@ -156,7 +158,7 @@ export function CommentSection({ listingId, currentUser }: CommentSectionProps) 
                     )}
 
                     {currentUser ? (
-                        <form onSubmit={handleCreate}>
+                        <form className="form-stack" onSubmit={handleCreate}>
                             <textarea
                                 value={newContent}
                                 onChange={(e) => setNewContent(e.target.value)}

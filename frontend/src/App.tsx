@@ -1,74 +1,92 @@
-import{AuthForms} from "./AuthForms";
 import { useEffect, useState } from "react";
-import { Routes, Route, Link, useLocation } from "react-router-dom";
-import { getCurrentUser, type User } from "./auth";
+import { Routes, Route, Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { getCurrentUser, logout, type User } from "./auth";
+import { AuthForms } from "./AuthForms";
+import { ProfilePage } from "./Profile";
 import ListingForm from './Components/listingForm';
 import { ListingDetail  } from "./ListingDetail";
-import Listings from '../src/listings';
 import { Home } from './Home';
 import { ListingSearch } from "./ListingSearch";
 import { MyListings } from './MyListings';
 
 
 export function App() {
-  const [status, setStatus] = useState("Not checked");
   const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [checkingLogin, setCheckingLogin] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
+  // Check who is logged in whenever the page changes
   useEffect(() => {
     getCurrentUser()
       .then((user) => setCurrentUser(user))
-      .catch(() => setCurrentUser(null));
+      .catch(() => setCurrentUser(null))
+      .finally(() => setCheckingLogin(false));
   }, [location.pathname]);
 
-  const getLinkStyle = (path: string) => ({
-    textDecoration: 'none',
-    fontWeight: location.pathname == path ? 'bold' : 'normal',
-    color: location.pathname == path ? '#0a4b32' : '#555',
-  });
+  // Close the phone menu after moving to another page
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname]);
 
-  async function checkConnection() {
-    setStatus("Checking...");
+  async function handleLogout() {
     try {
-      const response = await fetch("/api/health/database");
-      if (!response.ok) throw new Error("Connection failed");
-      setStatus("Backend and database connected");
-    } catch {
-      setStatus("Unable to connect. Check that the backend and database are running.");
+      await logout();
+    } finally {
+      setCurrentUser(null);
+      navigate("/");
     }
-    
   }
 
   return (
-    <main>
-      <h1>Campus Lost and Found</h1>
-      <p>Development setup..</p>
-      <button onClick={() => void checkConnection()}>Check connection</button>
-      <p role="status">{status}</p>
-    
-    <AuthForms/>
+    <>
+      <header className="site-header">
+        <div className="site-header-inner">
+          <Link to="/" className="brand">Campus Lost and Found</Link>
 
-      <hr style={{ margin: '20px 0' }} />
+          <button
+            type="button"
+            className="nav-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="site-nav"
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            {menuOpen ? "Close" : "Menu"}
+          </button>
 
-        <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '30px', borderBottom: '1px solid #eaeaea', paddingBottom: '15px' }}>
-            <h2>Campus Lost and Found</h2>
-            <nav style={{ display: 'flex', gap: '20px', alignItems: 'center' }}>
-                <Link to="/" style={getLinkStyle('/')}>Browse</Link>
-                <Link to="/my-listings" style={getLinkStyle('/my-listings')}>My Listings</Link>
-                <Link to="/create"style={{ background: '#0a4b32', color: '#fff', padding: '8px 16px', borderRadius: '6px', textDecoration: 'none' }}>+ Post an Item!</Link>
-                <Link to="/search" style={getLinkStyle("/search")}> Search Listings</Link>
-            </nav>
-        </header>
+          <nav id="site-nav" className={menuOpen ? "site-nav open" : "site-nav"}>
+            <NavLink to="/" end>Browse</NavLink>
+            <NavLink to="/search">Search Listings</NavLink>
+            <NavLink to="/my-listings">My Listings</NavLink>
+            <NavLink to="/create" className="nav-post">+ Post an Item!</NavLink>
 
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/listings/:id" element={<ListingDetail currentUser={currentUser} />} />
-        <Route path="/create" element={<ListingForm />} />
-        <Route path="/search" element={<ListingSearch />} />
-        <Route path="my-listings" element={<MyListings />}/>
-      </Routes>
-      
-    </main>
+            {currentUser ? (
+              <>
+                <NavLink to="/profile" className="nav-user">{currentUser.name}</NavLink>
+                <button type="button" className="button-secondary" onClick={() => void handleLogout()}>
+                  Log Out
+                </button>
+              </>
+            ) : (
+              <NavLink to="/login" state={{ from: location.pathname }}>Log In</NavLink>
+            )}
+          </nav>
+        </div>
+      </header>
+
+      <main>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/listings/:id" element={<ListingDetail currentUser={currentUser} />} />
+          <Route path="/create" element={<ListingForm />} />
+          <Route path="/search" element={<ListingSearch />} />
+          <Route path="/my-listings" element={<MyListings />} />
+          <Route path="/login" element={<AuthForms onLogin={setCurrentUser} />} />
+          <Route path="/profile" element={<ProfilePage user={currentUser} checkingLogin={checkingLogin} onUserChange={setCurrentUser} />} />
+        </Routes>
+      </main>
+    </>
   );
 }
 export default App;

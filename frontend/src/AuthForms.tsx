@@ -1,17 +1,29 @@
-
-import { Profile } from "./Profile";
 import { useEffect, useState, type FormEvent } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   signup,
   login,
-  logout,
   getCurrentUser,
   type User
 } from "./auth";
 
-export function AuthForms() {
+type AuthFormsProps = {
+  onLogin: (user: User) => void;
+};
+
+// The Log In page (/login). It also switches to the Create Account form.
+export function AuthForms({ onLogin }: AuthFormsProps) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const pageState = location.state as { from?: string; message?: string } | null;
+
+  // Return to the page the student was on before logging in
+  const returnTo =
+    pageState?.from && !["/login", "/profile"].includes(pageState.from)
+      ? pageState.from
+      : "/";
+
   const [mode, setMode] = useState<"login" | "signup">("login");
-  const [user, setUser] = useState<User | null>(null);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -19,17 +31,17 @@ export function AuthForms() {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(pageState?.message ?? "");
   const [loading, setLoading] = useState(false);
   const [checkingSession, setCheckingSession] = useState(true);
 
-  // Check if the student is already logged in
+  // Someone who is already logged in goes to their profile instead
   useEffect(() => {
     let active = true;
 
     getCurrentUser()
       .then((currentUser) => {
-        if (active) setUser(currentUser);
+        if (active && currentUser) navigate("/profile", { replace: true });
       })
       .catch(() => {
         if (active) setError("Could not check login status.");
@@ -41,7 +53,7 @@ export function AuthForms() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [navigate]);
 
   function switchMode(nextMode: "login" | "signup") {
     setMode(nextMode);
@@ -88,7 +100,7 @@ export function AuthForms() {
         setMode("login");
         setPassword("");
         setConfirmPassword("");
-        setMessage("Account created! Please sign in.");
+        setMessage("Account created! Please log in.");
       } else {
         await login(email.trim(), password);
 
@@ -98,31 +110,12 @@ export function AuthForms() {
           throw new Error("Unable to load your login session.");
         }
 
-        setUser(currentUser);
-        setPassword("");
+        onLogin(currentUser);
+        navigate(returnTo, { replace: true });
       }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Something went wrong."
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleLogout() {
-    setLoading(true);
-    setError("");
-
-    try {
-      await logout();
-      setUser(null);
-      setPassword("");
-      setMode("login");
-      setMessage("You have successfully logged out.");
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Logout failed."
       );
     } finally {
       setLoading(false);
@@ -134,113 +127,88 @@ export function AuthForms() {
   }
 
   return (
-    <section>
-      {user ? (
-        <div>
-          <h2>Welcome, {user.name}!</h2>
-          <p>Signed in as: {user.email}</p>
+    <section className="card auth-card">
+      <h2>{mode === "signup" ? "Create Account" : "Log In"}</h2>
 
-          <button onClick={() => void handleLogout()} disabled={loading}>
-            {loading ? "Logging out..." : "Log Out"}
-          </button>
-          <Profile
-        user={user}
-        onProfileUpdated={setUser}
-        onAccountDeleted={() => {
-          setUser(null);
-          setMode("login");
-          setName("");
-          setEmail("");
-          setPassword("");
-          setConfirmPassword("");
-          setError("");
-          setMessage("Your account has been deleted");
-        }}
-        />
+      <form className="form-stack" onSubmit={(e) => void handleSubmit(e)}>
+        {mode === "signup" && (
+          <div className="form-field">
+            <label htmlFor="signup-name">Full Name</label>
+            <input
+              id="signup-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoComplete="name"
+              required
+            />
+          </div>
+        )}
+
+        <div className="form-field">
+          <label htmlFor="auth-email">Email</label>
+          <input
+            id="auth-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            required
+          />
         </div>
-        
-      ) : (
-        <div>
-          <h2>{mode === "signup" ? "Create Account" : "Sign In"}</h2>
 
-          <form onSubmit={(e) => void handleSubmit(e)}>
-            {mode === "signup" && (
-              <div>
-                <label htmlFor="signup-name">Full Name</label>
-                <input
-                  id="signup-name"
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                />
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="auth-email">Email</label>
-              <input
-                id="auth-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-
-            <div>
-              <label htmlFor="auth-password">Password</label>
-              <input
-                id="auth-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete={
-                  mode === "signup" ? "new-password" : "current-password"
-                }
-                required
-              />
-            </div>
-
-            {mode === "signup" && (
-              <div>
-                <label htmlFor="confirm-password">Confirm Password</label>
-                <input
-                  id="confirm-password"
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                />
-              </div>
-            )}
-
-            <button type="submit" disabled={loading}>
-              {loading
-                ? "Please wait..."
-                : mode === "signup"
-                  ? "Create Account"
-                  : "Sign In"}
-            </button>
-          </form>
-
-          <p>
-            {mode === "login"
-              ? "Don't have an account?"
-              : "Already have an account?"}
-          </p>
-
-          <button
-            type="button"
-            onClick={() => switchMode(mode === "login" ? "signup" : "login")}
-          >
-            {mode === "login" ? "Sign Up" : "Sign In"}
-          </button>
+        <div className="form-field">
+          <label htmlFor="auth-password">Password</label>
+          <input
+            id="auth-password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete={
+              mode === "signup" ? "new-password" : "current-password"
+            }
+            required
+          />
         </div>
-      )}
 
-      {error && <p role="alert" style={{ color: "red" }}>{error}</p>}
-      {message && <p role="status">{message}</p>}
+        {mode === "signup" && (
+          <div className="form-field">
+            <label htmlFor="confirm-password">Confirm Password</label>
+            <input
+              id="confirm-password"
+              type="password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              autoComplete="new-password"
+              required
+            />
+          </div>
+        )}
+
+        {error && <p role="alert" className="form-error">{error}</p>}
+        {message && <p role="status" className="form-message">{message}</p>}
+
+        <button type="submit" disabled={loading}>
+          {loading
+            ? "Please wait..."
+            : mode === "signup"
+              ? "Create Account"
+              : "Log In"}
+        </button>
+      </form>
+
+      <p className="auth-switch">
+        {mode === "login"
+          ? "Don't have an account?"
+          : "Already have an account?"}{" "}
+        <button
+          type="button"
+          className="button-link"
+          onClick={() => switchMode(mode === "login" ? "signup" : "login")}
+        >
+          {mode === "login" ? "Create one" : "Log in"}
+        </button>
+      </p>
     </section>
   );
 }

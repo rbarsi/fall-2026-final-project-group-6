@@ -60,10 +60,10 @@ export default function ListingForm() {
     }
     
     return (
-        <form onSubmit={handleSubmit} className="listing-form">
+        <form onSubmit={handleSubmit} className="card listing-form">
             <h2>Report Lost or Found Item.</h2>
 
-            {error && <div style={{ color: 'red' }}>{error}</div>}
+            {error && <p role="alert" className="form-error">{error}</p>}
 
             <label>Title / Item Name </label>
             <input
@@ -86,7 +86,6 @@ export default function ListingForm() {
             <select
                 value={formData.location_id}
                 onChange={(e) => setFormData({ ...formData, location_id: e.target.value })}
-                style={{ padding: '8px', borderRadius: '4px', border: '1px solid #ccc'}}
                 required
                 >
                     <option value="">Where was it lost or found?</option>
@@ -107,7 +106,6 @@ export default function ListingForm() {
             <select
                 value={formData.status}
                 onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                style={{ padding: '8px', borderRadius: '4px', border: '1px solid #ccc'}}
                 >
                     <option value="lost">Lost</option>
                     <option value="found">Found</option>
