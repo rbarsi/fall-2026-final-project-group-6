@@ -23,7 +23,13 @@ export const app = express();
 
 // Security headers (Content-Security-Policy, HSTS, no MIME sniffing, no framing, etc.).
 // Helmet also removes the X-Powered-By header, which tells attackers we use Express.
-app.use(helmet());
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      imgSrc: ["'self'", "data:", "blob:"],
+    },
+  },
+}));
 
 const isProduction = process.env.NODE_ENV === "production";
 

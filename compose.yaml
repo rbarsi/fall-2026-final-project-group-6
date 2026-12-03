@@ -14,5 +14,19 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  storage:
+    image: chrislusf/seaweedfs:latest
+    command: mini -dir=/data
+    environment:
+      AWS_ACCESS_KEY_ID: campusadmin
+      AWS_SECRET_ACCESS_KEY: campuslocal123
+      S3_BUCKET: listing-photos
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - campus_storage_data:/data
+
 volumes:
   campus_pgdata:
+  campus_storage_data:
