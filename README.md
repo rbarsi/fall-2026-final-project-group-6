@@ -26,7 +26,8 @@ This project is a student-built prototype and is not an official UNC Charlotte s
 - Filter listings by lost or found, category, location, and date range on the **Search Listings** page
 - See, edit, and delete your own listings on the **My Listings** page (other users cannot change them)
 - Mark a listing as reunited; it shows the date it was reunited
-- Comment on listings, and edit or delete your own comments (API only for now)
+- Comment on listings, and edit or delete your own comments
+- Works on phones: the navigation folds into a **Menu** button on small screens
 
 ## Local development
 
@@ -47,7 +48,7 @@ In a second terminal:
 npm run dev:frontend
 ```
 
-Open the URL printed by Vite (normally http://localhost:5173) and click **Check connection**. The backend runs on port 3000. Postgres uses host port 5433 to avoid conflicting with earlier class databases. These database credentials are for local development only.
+Open the URL printed by Vite (normally http://localhost:5173). To check that the backend and database are running, open http://localhost:5173/api/health/database. The backend runs on port 3000. Postgres uses host port 5433 to avoid conflicting with earlier class databases. These database credentials are for local development only.
 
 The Vite development proxy forwards `/api` requests to Express, so frontend code should call `/api/...` rather than `http://localhost:3000`. In production, Express serves the frontend and the API from the same address (see [Deployment](#deployment)).
 

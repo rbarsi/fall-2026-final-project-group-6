@@ -1,11 +1,310 @@
-body { margin: 0; font-family: system-ui, sans-serif; background: #f5f6f7; color: #172d25; }
-main { max-width: 48rem; margin: 4rem auto; padding: 1.5rem; }
-button { padding: .75rem 1rem; border: 0; border-radius: .4rem; background: #005035; color: white; font: inherit; cursor: pointer; }
+/* ===== Shared colors and sizes ===== */
+:root {
+  --green: #005035;
+  --green-dark: #003d28;
+  --text: #172d25;
+  --muted: #555;
+  --border: #d5d9d7;
+  --background: #f5f6f7;
+  --surface: #fff;
+  --danger: #c62828;
+  --radius: 8px;
+  /* Phones need tap targets of about 44px */
+  --tap: 44px;
+}
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  background: var(--background);
+  color: var(--text);
+  /* Long words and links wrap instead of making the page scroll sideways */
+  overflow-wrap: break-word;
+}
+
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+main {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+h1, h2, h3, h4 {
+  line-height: 1.25;
+}
+
+a {
+  color: var(--green);
+}
+
+/* ===== Buttons ===== */
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: .6rem 1rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--green);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:hover,
+.button:hover {
+  background: var(--green-dark);
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #f2b705;
+  outline-offset: 2px;
+}
+
+.button-secondary,
+.button-secondary:hover {
+  background: #e4e7e5;
+  color: var(--text);
+}
+
+.button-danger,
+.button-danger:hover {
+  background: var(--danger);
+  color: #fff;
+}
+
+/* A button that looks like a link */
+.button-link,
+.button-link:hover {
+  min-height: auto;
+  padding: 0;
+  background: none;
+  color: var(--green);
+  text-decoration: underline;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+
+/* ===== Forms ===== */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  min-height: var(--tap);
+  /* Lets fields shrink to fit next to a button on narrow phones */
+  min-width: 0;
+  max-width: 100%;
+  padding: .6rem .75rem;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text);
+  /* 16px text stops iPhones from zooming in when a field is tapped */
+  font: inherit;
+  font-size: 1rem;
+}
+
+textarea {
+  width: 100%;
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+}
+
+.form-field label {
+  font-weight: 600;
+}
+
+.form-field input,
+.form-field select {
+  width: 100%;
+}
+
+.form-error {
+  margin: 0;
+  color: var(--danger);
+}
+
+.form-message {
+  margin: 0;
+  color: var(--green);
+}
+
+/* ===== Cards ===== */
+.card {
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.card > h2:first-child {
+  margin-top: 0;
+}
+
+/* ===== Header and navigation ===== */
+.site-header {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.site-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem 1.5rem;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: .5rem 1.5rem;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--green);
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem;
+}
+
+.site-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 .75rem;
+  border-radius: var(--radius);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.site-nav a:hover {
+  background: #eef2f0;
+}
+
+.site-nav a.active {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.site-nav a.nav-post {
+  background: var(--green);
+  color: #fff;
+  font-weight: 600;
+}
+
+.site-nav a.nav-post:hover {
+  background: var(--green-dark);
+}
+
+.site-nav a.nav-user {
+  font-weight: 600;
+}
+
+/* The Menu button only appears on phones */
+.nav-toggle {
+  display: none;
+}
+
+/* ===== Log In and Profile pages ===== */
+.auth-card,
+.profile-section {
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+.auth-switch {
+  margin: 1rem 0 0;
+}
+
+/* ===== Report an item form ===== */
+.listing-form {
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+  max-width: 36rem;
+  margin: 0 auto;
+}
+
+.listing-form label {
+  margin-top: .65rem;
+  font-weight: 600;
+}
+
+.listing-form input,
+.listing-form select,
+.listing-form textarea {
+  width: 100%;
+}
+
+.listing-form button[type="submit"] {
+  margin-top: 1rem;
+}
+
+/* ===== Comments ===== */
+.comment-list {
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.comment-list li {
+  padding: .75rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+/* ===== Search Listings page ===== */
 .listing-search {
   width: 100%;
   max-width: 1000px;
-  margin: 2rem auto;
+  margin: 0 auto;
 }
 
 .listing-filters {
@@ -24,29 +323,84 @@ button { padding: .75rem 1rem; border: 0; border-radius: .4rem; background: #005
 
 .listing-filters input,
 .listing-filters select {
-  box-sizing: border-box;
   width: 100%;
-  padding: 0.75rem;
-  border: 1px solid #ccc;
-  border-radius: 6px;
-  font: inherit;
 }
 
 .listing-results {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: 1rem;
   margin-top: 1rem;
 }
 
 .listing-card {
   padding: 1.25rem;
-  border: 1px solid #ddd;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .listing-card h3 {
-  color: #005035;
+  color: var(--green);
   margin-top: 0;
+}
+
+/* Bigger tap area for links inside listing cards */
+.listing-card a {
+  display: inline-block;
+  padding: .5rem 0;
+}
+
+/* ===== Phones and small tablets ===== */
+@media (max-width: 720px) {
+  main {
+    padding: 1rem;
+  }
+
+  .site-header-inner {
+    padding: .25rem 1rem;
+  }
+
+  .brand {
+    font-size: 1.1rem;
+  }
+
+  .nav-toggle {
+    display: inline-flex;
+  }
+
+  /* The menu opens as a full-width list under the header */
+  .site-nav {
+    display: none;
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    padding-bottom: .5rem;
+  }
+
+  .site-nav.open {
+    display: flex;
+  }
+
+  .site-nav a,
+  .site-nav button {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .card,
+  .listing-card {
+    padding: 1rem;
+  }
+
+  .listing-filters {
+    grid-template-columns: 1fr;
+    gap: .75rem;
+  }
+
+  /* Full-width buttons are easier to tap in forms */
+  .form-stack > button,
+  .listing-form button[type="submit"] {
+    width: 100%;
+  }
 }
