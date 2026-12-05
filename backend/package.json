@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1184.0",
     "bcrypt": "^6.0.0",
     "connect-pg-simple": "^10.0.0",
     "cors": "^2.8.6",
@@ -20,8 +21,10 @@
     "express": "^5.1.0",
     "express-rate-limit": "^8.7.5",
     "express-session": "^1.19.0",
+    "file-type": "^22.3.0",
     "helmet": "^8.3.0",
     "kysely": "^0.28.0",
+    "multer": "^2.5.0",
     "pg": "^8.13.3"
   },
   "devDependencies": {
@@ -30,6 +33,7 @@
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.0",
     "@types/express-session": "^1.19.0",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.11",
     "@types/supertest": "^7.2.1",

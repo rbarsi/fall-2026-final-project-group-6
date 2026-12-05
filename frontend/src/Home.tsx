@@ -1,8 +1,10 @@
+import { ListingPhoto } from "./Components/ListingPhoto";
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchLocations, type CampusLocation } from './locations';
 
 interface Listing {
+    photo_key?: string | null;
     id: number;
     title: string;
     category: string;
@@ -257,6 +259,14 @@ export function Home() {
                         {item.title}
                         </Link>
                     </h4>
+                    <ListingPhoto
+                        key={`${item.id}-${item.photo_key}`}
+                        id={item.id}
+                        title={item.title}
+                        photoKey={item.photo_key}
+                        maxHeight={250}
+                    />
+
                     {item.location && (
                         <p style={{ color: '#555', fontSize: '13px', margin: '0 0 6px 0' }}>Location: {item.location}</p>
                     )}
