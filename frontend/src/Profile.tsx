@@ -1,5 +1,6 @@
 
 import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import type { User } from "./auth";
 
 type ProfileData = User & {
@@ -148,11 +149,11 @@ export function Profile({
   }
 
   return (
-    <section className="profile-section">
+    <section className="card profile-section">
       <h2>My Account</h2>
 
-      <form onSubmit={(e) => void handleSave(e)}>
-        <div>
+      <form className="form-stack" onSubmit={(e) => void handleSave(e)}>
+        <div className="form-field">
           <label htmlFor="profile-name">Full Name</label>
           <input
             id="profile-name"
@@ -164,7 +165,7 @@ export function Profile({
           />
         </div>
 
-        <div>
+        <div className="form-field">
           <label htmlFor="profile-email">Email Address</label>
           <input
             id="profile-email"
@@ -199,50 +200,97 @@ export function Profile({
       {!showDelete ? (
         <button
           type="button"
+          className="button-danger"
           onClick={() => setShowDelete(true)}
         >
           Delete My Account
         </button>
       ) : (
-        <div>
+        <div className="form-stack">
           <p>
             To confirm, type <strong>DELETE</strong> below.
           </p>
 
-          <label htmlFor="delete-confirmation">
-            Confirmation
-          </label>
-          <input
-            id="delete-confirmation"
-            type="text"
-            value={confirmation}
-            onChange={(e) => setConfirmation(e.target.value)}
-          />
+          <div className="form-field">
+            <label htmlFor="delete-confirmation">
+              Confirmation
+            </label>
+            <input
+              id="delete-confirmation"
+              type="text"
+              value={confirmation}
+              onChange={(e) => setConfirmation(e.target.value)}
+              autoComplete="off"
+            />
+          </div>
 
-          <button
-            type="button"
-            onClick={() => void handleDelete()}
-            disabled={confirmation !== "DELETE" || deleting}
-          >
-            {deleting ? "Deleting..." : "Confirm Delete"}
-          </button>
+          <div className="button-row">
+            <button
+              type="button"
+              className="button-danger"
+              onClick={() => void handleDelete()}
+              disabled={confirmation !== "DELETE" || deleting}
+            >
+              {deleting ? "Deleting..." : "Confirm Delete"}
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setShowDelete(false);
-              setConfirmation("");
-              setError("");
-            }}
-            disabled={deleting}
-          >
-            Cancel
-          </button>
+            <button
+              type="button"
+              className="button-secondary"
+              onClick={() => {
+                setShowDelete(false);
+                setConfirmation("");
+                setError("");
+              }}
+              disabled={deleting}
+            >
+              Cancel
+            </button>
+          </div>
         </div>
       )}
 
-      {error && <p role="alert" style={{ color: "red" }}>{error}</p>}
-      {message && <p role="status">{message}</p>}
+      {error && <p role="alert" className="form-error">{error}</p>}
+      {message && <p role="status" className="form-message">{message}</p>}
     </section>
+  );
+}
+
+type ProfilePageProps = {
+  user: User | null;
+  checkingLogin: boolean;
+  onUserChange: (user: User | null) => void;
+};
+
+// The Profile page (/profile): account details for the logged-in student
+export function ProfilePage({ user, checkingLogin, onUserChange }: ProfilePageProps) {
+  const navigate = useNavigate();
+
+  if (checkingLogin) {
+    return <p>Checking login status...</p>;
+  }
+
+  if (!user) {
+    return (
+      <section className="card">
+        <h2>My Account</h2>
+        <p>Please log in to see your account.</p>
+        <Link to="/login" state={{ from: "/profile" }} className="button">Log In</Link>
+      </section>
+    );
+  }
+
+  return (
+    <Profile
+      user={user}
+      onProfileUpdated={onUserChange}
+      onAccountDeleted={() => {
+        onUserChange(null);
+        navigate("/login", {
+          replace: true,
+          state: { message: "Your account has been deleted." },
+        });
+      }}
+    />
   );
 }

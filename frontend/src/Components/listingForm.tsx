@@ -155,10 +155,12 @@ export default function ListingForm() {
             <h2>Report Lost or Found Item.</h2>
 
             {error && (
-                <div role="alert" style={{ color: 'red' }}>
+                <div role="alert" className="form-error">
                     {error}
                 </div>
             )}
+
+            {error && <p role="alert" className="form-error">{error}</p>}
 
             <label>Title / Item Name</label>
             <input
