@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { ListingPhoto } from "./Components/ListingPhoto";
 
 type Listing = {
   id: number;
@@ -10,6 +11,7 @@ type Listing = {
   category: string;
   location: string | null;
   listing_date: string | null;
+  photo_key?: string | null;
 };
 
 export function ListingSearch() {
@@ -68,11 +70,11 @@ export function ListingSearch() {
   useEffect(() => {
     const controller = new AbortController();
 
-   
-
     // Debounce searches to avoid excessive API requests.
     const timeout = setTimeout(() => {
       async function loadListings() {
+        setError("");
+
         try {
           const query = search.trim();
 
@@ -130,8 +132,7 @@ export function ListingSearch() {
     };
   }, [search]);
 
-  // Category options come from ALL listings,
-  // not the current search results.
+  // Category options come from ALL listings.
   const categories = useMemo(
     () =>
       [...new Set(allListings.map((item) => item.category))]
@@ -155,7 +156,6 @@ export function ListingSearch() {
   );
 
   // Apply filters to backend search results.
-  // Array.filter preserves the backend relevance order.
   const filteredListings = useMemo(() => {
     if (invalidDates) return [];
 
@@ -242,6 +242,7 @@ export function ListingSearch() {
             onChange={(e) => setCategory(e.target.value)}
           >
             <option value="">All Categories</option>
+
             {categories.map((item) => (
               <option key={item} value={item}>
                 {item}
@@ -257,6 +258,7 @@ export function ListingSearch() {
             onChange={(e) => setLocation(e.target.value)}
           >
             <option value="">All Locations</option>
+
             {locations.map((item) => (
               <option key={item} value={item}>
                 {item}
@@ -314,11 +316,27 @@ export function ListingSearch() {
             </p>
           ) : (
             <div className="listing-results">
+
               {filteredListings.map((item) => (
-                <article className="listing-card" key={item.id}>
+                <article
+                  className="listing-card"
+                  key={item.id}
+                >
                   <h3>
-                    <Link to={`/listings/${item.id}`}>{item.title}</Link>
+                    <Link to={`/listings/${item.id}`}>
+                      {item.title}
+                    </Link>
                   </h3>
+
+                  {/* Display the uploaded listing photo */}
+                  <ListingPhoto
+                    key={`${item.id}-${item.photo_key}`}
+                    id={item.id}
+                    title={item.title}
+                    photoKey={item.photo_key}
+                    maxHeight={200}
+                  />
+
                   <p>{item.description}</p>
 
                   <p>
@@ -340,7 +358,10 @@ export function ListingSearch() {
                     {item.listing_date?.slice(0, 10) ||
                       "Not specified"}
                   </p>
-                  <Link to={`/listings/${item.id}`}>View &amp; Comment</Link>
+
+                  <Link to={`/listings/${item.id}`}>
+                    View &amp; Comment
+                  </Link>
                 </article>
               ))}
             </div>
