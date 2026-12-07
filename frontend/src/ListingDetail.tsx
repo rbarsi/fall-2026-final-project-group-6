@@ -115,9 +115,9 @@ export function ListingDetail({
     if (error || !listing) {
         return (
             <div>
-                <p>{error || "Listing not found."}</p>
+                <p className="form-error">{error || "Listing not found."}</p>
 
-                <Link to="/">
+                <Link to="/" className="listing-link">
                     Back to Listings page
                 </Link>
             </div>
@@ -126,18 +126,11 @@ export function ListingDetail({
 
     return (
         <div>
-            <Link to="/">
+            <Link to="/" className="listing-link">
                 Back to Listings page
             </Link>
 
-            <article
-                style={{
-                    border: "1px solid #ccc",
-                    padding: "20px",
-                    borderRadius: "6px",
-                    marginTop: "15px"
-                }}
-            >
+            <article className="listing-card">
                 <h2>{listing.title}</h2>
 
                 {/* Display the uploaded listing photo */}

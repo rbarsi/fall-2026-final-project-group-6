@@ -139,109 +139,152 @@ export function Home() {
     }, []);
 
     return (
-        <div style={{ maxWidth: '800px', margin: '0 auto', padding: '20px', fontFamily: 'sans-serif' }}>
+        <section className="listing-search">
 
 
-        <form onSubmit={handleSearch} style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+        <form onSubmit={handleSearch} className="button-row">
             <input
                 type="search"
                 placeholder="Search titles and descriptions, e.g. water bottle"
                 value={searchText}
                 onChange={e => setSearchText(e.target.value)}
                 maxLength={200}
-                style={{ flex: 1, padding: '8px', borderRadius: '4px', border: '1px solid #ccc' }}
             />
-            <button type="submit" style={{ background: '#0a4b32', color: '#fff', border: 'none', padding: '8px 16px', borderRadius: '6px', cursor: 'pointer' }}>
+            <button type="submit">
                 Search
             </button>
             {activeSearch && (
-                <button type="button" onClick={handleClearSearch} style={{ background: 'none', border: '1px solid #ccc', padding: '8px 12px', borderRadius: '6px', cursor: 'pointer' }}>
+                <button type="button" className="button-secondary" onClick={handleClearSearch}>
                     Clear
                 </button>
             )}
         </form>
 
-        <h3>{activeSearch ? `Results for "${activeSearch}"` : 'Recent listings...'}</h3>
+        <h3>
+            {(() => {
+                if (activeSearch) {
+                    return 'Results for "' + activeSearch + '"';
+                } else {
+                    return 'Recent listings:'
+                }
+            })()}
+        </h3>
 
         {loading && <p>Loading items...</p>}
-        {error && <p style={{ color: 'red' }}>{error}</p>}
+        {error && <p className="form-error">{error}</p>}
 
         {!loading && !error && listings.length == 0 && (
-            activeSearch
-                ? <p>No listings match "{activeSearch}". Try different words.</p>
-                : <p>No lost or found items posted yet. Be the first to post!</p>
+            (() => {
+                if (activeSearch) {
+                    return <p>No listings match "{activeSearch}". Try different words.</p>
+                } else {
+                    return <p>No lost or found items posted yet. Be the first to post!</p>
+                }
+            })()
         )}
 
-        <div style={{ display: 'grid', gap: '15px' }}>
+        <div className="listing-results">
             {listings.map((item) => (
-                <div key={item.id} style={{ border: '1px solid #e0e0e0', padding: '16px', borderRadius: '8px', background: '#fff' }}>
+                <div key={item.id} className="listing-card">
                     {editingId == item.id ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                            <label style={{ fontSize: '12px', fontWeight: 'bold' }}>Title</label>
+                        <div className="form-stack">
+                        <div className="form-field">
+                            <label>Title</label>
                             <input
                                 type="text"
                                 value={editForm.title}
                                 onChange={e => setEditForm({ ...editForm, title: e.target.value })}
-                                style={{ padding: '6px', borderRadius: '4px', border: '1px solid #ccc' }}
                                 />
+                        </div>
 
-                            <label style={{ fontSize: '12px', fontWeight: 'bold' }}>Category</label>
+                        <div className="form-field">
+                            <label>Category</label>
                             <input
                                 type="text"
                                 value={editForm.category}
                                 onChange={e => setEditForm({ ...editForm, category: e.target.value })}
-                                style={{ padding: '6px', borderRadius: '4px', border: '1px solid #ccc' }}
                             />
+                        </div>
 
-                            <label style={{ fontSize: '12px', fontWeight: 'bold' }}>Location</label>
+                        <div className="form-field">
+                            <label>Location</label>
                             <select
                                 value={editForm.location_id}
                                 onChange={e => setEditForm({ ...editForm, location_id: e.target.value })}
-                                style={{ padding: '6px', borderRadius: '4px', border: '1px solid #ccc' }}
                             >
-                                <option value="">{item.location_id ? 'Choose a campus location' : (item.location || 'Choose a campus location')}</option>
+                                <option value="">
+                                    {(() => {
+                                        if (item.location_id) {
+                                            return 'Choose a campus location';
+                                        } else if (item.location) {
+                                            return item.location;
+                                        } else {
+                                            return 'Choose a campus location';
+                                        }
+                                    })()}
+                                </option>
                                 {locations.map(location => (
                                     <option key={location.id} value={location.id}>{location.name}</option>
                                 ))}
                             </select>
+                            </div>
 
-                            <label style={{ fontSize: '12px', fontWeight: 'bold' }}>Status</label>
-                           
+                            <div className="form-field">
+                            <label>Status</label>
                             <select
                                 value={editForm.status}
                                 onChange={e => setEditForm({ ...editForm, status: e.target.value as any })}
-                                style={{ padding: '6px', borderRadius: '4px', border: '1px solid #ccc' }}
                             >
-
                             <option value="lost">Lost</option>
                             <option value="found">Found</option>
                             <option value="reunited">Reunited</option>
                         </select>
+                        </div>
 
-                        <label style={{ fontSize: '12px', fontWeight: 'bold' }}>Description</label>
+                        <div className="form-field">
+                        <label>Description</label>
                             <input
                                 type="text"
                                 value={editForm.description}
                                 onChange={e => setEditForm({ ...editForm, description: e.target.value })}
-                                style={{ padding: '6px', borderRadius: '4px', border: '1px solid #ccc' }}
                             />
+                            </div>
 
-                        <div style={{ display: 'flex', gap: '10px', marginTop: '6px' }}>
-                            <button onClick={() => handleSaveEdit(item.id)} style={{ background: '#ccc', border: 'none', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}>
+                        <div className="button-row">
+                            <button type="button" onClick={() => handleSaveEdit(item.id)}>
                                 Save
                             </button>
-                            <button onClick={() => setEditingId(null)} style={{ background: '#ccc', border: 'none', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }} >
+                            <button
+                            type="button" 
+                            className="button-secondary" 
+                            onClick={() => setEditingId(null)}
+                            >
                                 Cancel
                             </button>
                         </div>
                     </div>
                     ) : (
                         <>
-                        <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
-                            <span style={{ fontSize: '12px', padding: '3px 8px', borderRadius: '4px', fontWeight: 'bold', textTransform: 'uppercase', ...getStatusStyle(item.status) }}>
+                        <div className="listing-badges">
+                            <span className="listing-badge listing-badge--category">
+                                {item.category}
+                            </span>
+                            <span
+                                className={(() => {
+                                    if (item.status == 'lost') {
+                                        return 'listing-badge listing-badge--lost';
+                                    } else if (item.status == 'found') {
+                                        return 'listing-badge listing-badge--found';
+                                    } else if (item.status == 'reunited') {
+                                        return 'listing-badge listing-badge--reunited';
+                                    } else {
+                                        return 'listing-badge';
+                                    }
+                                })()}
+                                >
                                 {(() => {
                                     if (item.status == 'reunited' && item.reunited_on) {
-                                        return `REUNITED ON: ${formatReunitedOnDate(item.reunited_on)}`;
+                                        return 'REUNITED ON: ' + formatReunitedOnDate(item.reunited_on);
                                     } else if (item.status == 'reunited') {
                                         return 'REUNITED';
                                     } else {
@@ -249,18 +292,15 @@ export function Home() {
                                     }
                                 })()}
                             </span>
-                        <span style={{ fontSize: '12px', background: '#eef2f0', padding: '3px 8px', borderRadius: '4px', fontWeight: 'bold' }}>
-                            {item.category}
-                    </span>
                 </div>
                             
-                    <h4 style={{ margin: '8px 0 4px 0' }}>
-                        <Link to={`/listings/${item.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                    <h3>
+                        <Link to={'/listings/' + item.id}  className="listing-link">
                         {item.title}
                         </Link>
-                    </h4>
+                    </h3>
                     <ListingPhoto
-                        key={`${item.id}-${item.photo_key}`}
+                        key={item.id + '-' + item.photo_key}
                         id={item.id}
                         title={item.title}
                         photoKey={item.photo_key}
@@ -268,23 +308,25 @@ export function Home() {
                     />
 
                     {item.location && (
-                        <p style={{ color: '#555', fontSize: '13px', margin: '0 0 6px 0' }}>Location: {item.location}</p>
+                        <p className="listing-location">Location: {item.location}</p>
                     )}
-                    <p style={{ color: '#667', margin: '0 0 10px 0' }}>{item.description}</p>
+                    <p className="listing-description">{item.description}</p>
 
-                    <div style={{ display: 'flex', gap: '15px', alignItems: 'center', marginTop: '12px' }}>
-                        <Link to={`/listings/${item.id}`} style={{ color: '#0a4b32', fontWeight: 'bold', textDecoration: 'none' }}>
+                    <div className="listing-actions">
+                        <Link to={'/listings/' + item.id}>
                         View &amp; Comment
                         </Link>
                         <button
+                            type="button"
+                            className="button-link"
                             onClick={() => handleStartEdit(item)}
-                            style={{ background: 'none', border: 'none', color: '#555', cursor: 'pointer', fontSize: '13px', padding: 0, textDecoration: 'underline' }}
                             >
                                 Edit
                             </button>
                             <button
+                                type="button"
+                                className="button-link form-error"
                                 onClick={() => void handleDelete(item.id)}
-                                style={{ background: 'none', border: 'none', color: '#c62828', cursor: 'pointer', fontSize: '13px', padding: 0 }}
                                 >
                                     Permanent Delete
                                 </button>
@@ -294,7 +336,7 @@ export function Home() {
                 </div>
             ))}
         </div>
-        </div>
+        </section>
     );
 }
 

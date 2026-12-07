@@ -10,6 +10,7 @@ import { ListingSearch } from "./ListingSearch";
 import { MyListings } from './MyListings';
 
 
+
 export function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [checkingLogin, setCheckingLogin] = useState(true);
