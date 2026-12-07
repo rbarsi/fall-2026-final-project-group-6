@@ -21,7 +21,7 @@ export function ListingPhoto({
 
     if (failed) {
         return (
-            <p style={{ color: "#667", fontSize: "13px" }}>
+            <p className="form-hint">
                 Photo unavailable.
             </p>
         );
@@ -29,18 +29,13 @@ export function ListingPhoto({
 
     return (
         <img
+            className="listing-photo"
             src={`/api/listings/${id}/photo`}
             alt={`Photo of ${title}`}
             loading="lazy"
             onError={() => setFailed(true)}
-            style={{
-                width: "100%",
-                maxHeight: `${maxHeight}px`,
-                objectFit: "contain",
-                borderRadius: "8px",
-                margin: "10px 0",
-                background: "#f5f5f5"
-            }}
+            // Each page picks its own photo height
+            style={{ maxHeight: `${maxHeight}px` }}
         />
     );
 }
