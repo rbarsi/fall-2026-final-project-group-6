@@ -4,9 +4,16 @@ import { db } from '../db/database.js';
 import { requireAuth } from "../middleware/requireAuth.js";
 import { findCampusLocation } from "./locations.js";
 
+import { uploadPhoto } from "../middleware/uploadPhoto.js";
+import {
+    savePhoto,
+    getPhoto,
+    deletePhoto
+} from "../services/storage.js";
+
 const router = Router();
 
-// Listings with the coordinates of their campus location (null for older listings)
+// Listings with the coordinates of their campus location
 function selectListingsWithCoordinates() {
     return (db as any)
         .selectFrom("listings")
@@ -15,7 +22,7 @@ function selectListingsWithCoordinates() {
         .select(["campus_locations.latitude", "campus_locations.longitude"]);
 }
 
-// The search column is only used for searching, so leave it out of responses
+// The search column is only used for searching
 function withoutSearchVector({ search_vector, ...listing }: any) {
     return listing;
 }
@@ -24,21 +31,23 @@ router.get("/", async (req, res) => {
     try {
         const { q } = req.query;
 
-        // Optional keyword search, e.g. /api/listings?q=water bottle
         if (q != undefined && typeof q !== "string") {
-            return res.status(400).json({ error: "Search must be a single text value." });
+            return res.status(400).json({
+                error: "Search must be a single text value."
+            });
         }
 
         const search = (q ?? "").trim();
 
         if (search.length > 200) {
-            return res.status(400).json({ error: "Search is too long." });
+            return res.status(400).json({
+                error: "Search is too long."
+            });
         }
 
         let query = selectListingsWithCoordinates();
 
         if (search) {
-            // websearch_to_tsquery accepts anything a user types (quotes, "or", -word) without errors
             const searchQuery = sql`websearch_to_tsquery('english', ${search})`;
 
             query = query
@@ -49,9 +58,79 @@ router.get("/", async (req, res) => {
 
         const listings = await query.execute();
         res.json(listings.map(withoutSearchVector));
+
     } catch (err) {
         console.error("FAILED to fetch listings:", err);
-        res.status(500).json({ error: "FAILED to fetch listings" });
+        res.status(500).json({
+            error: "FAILED to fetch listings"
+        });
+    }
+});
+
+// Retrieve the photo attached to a listing
+router.get("/:id/photo", async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+
+        if (
+            !Number.isInteger(id) ||
+            id <= 0 ||
+            id > 2147483647
+        ) {
+            return res.status(400).json({
+                error: "Invalid listing ID."
+            });
+        }
+
+        const listing = await (db as any)
+            .selectFrom("listings")
+            .select("photo_key")
+            .where("id", "=", id)
+            .executeTakeFirst();
+
+        if (!listing?.photo_key) {
+            return res.status(404).json({
+                error: "Listing photo not found."
+            });
+        }
+
+        const photo = await getPhoto(listing.photo_key);
+
+        if (!photo.Body) {
+            return res.status(404).json({
+                error: "Photo not found."
+            });
+        }
+
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (
+            !photo.ContentType ||
+            !allowedTypes.includes(photo.ContentType)
+        ) {
+            return res.status(415).json({
+                error: "Unsupported photo type."
+            });
+        }
+
+        const image = await photo.Body.transformToByteArray();
+
+        res.setHeader("Content-Type", photo.ContentType);
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        res.setHeader("Cache-Control", "no-store");
+
+        return res.send(Buffer.from(image));
+
+    } catch (error) {
+        console.error("Failed to retrieve photo:", error);
+
+        return res.status(502).json({
+            error: "Failed to retrieve listing photo."
+        });
     }
 });
 
@@ -76,7 +155,6 @@ router.get("/:id", async (req, res) => {
             .where("listings.id", "=", id)
             .executeTakeFirst();
 
-        // Listing doesn't exist
         if (!listing) {
             res.status(404).json({
                 error: "Listing not found"
@@ -84,7 +162,6 @@ router.get("/:id", async (req, res) => {
             return;
         }
 
-        // Return the listing
         res.status(200).json(withoutSearchVector(listing));
 
     } catch (err) {
@@ -105,16 +182,19 @@ router.get("/user/mine", requireAuth, async (req, res) => {
             .where("listings.user_id", "=", userId)
             .execute();
 
-    //withoutSearchVector
         const sanitizedListings = listings.map((item: any) => {
             const { search_vector, ...listing } = item;
             return listing;
         });
 
         res.json(sanitizedListings);
+
     } catch (err) {
         console.error("Failed to fetch user listings:", err);
-        res.status(500).json({ error: "FAILED to fetch your listings." });
+
+        res.status(500).json({
+            error: "FAILED to fetch your listings."
+        });
     }
 });
 
@@ -123,10 +203,20 @@ router.put('/:id', requireAuth, async (req, res) => {
         const id = parseInt(req.params.id as string);
 
         if (isNaN(id)) {
-            return res.status(400).json({ error: 'Invalid listing ID format. Must be a number.' });
+            return res.status(400).json({
+                error: 'Invalid listing ID format. Must be a number.'
+            });
         }
-        const userId = req.session.userId!
-        const { title, category, description, status, location_id } = req.body;
+
+        const userId = req.session.userId!;
+
+        const {
+            title,
+            category,
+            description,
+            status,
+            location_id
+        } = req.body;
 
         const existingListing = await (db as any)
             .selectFrom('listings')
@@ -135,30 +225,52 @@ router.put('/:id', requireAuth, async (req, res) => {
             .executeTakeFirst();
 
         if (!existingListing) {
-            return res.status(404).json({ error: 'Listing NOT found' });
+            return res.status(404).json({
+                error: 'Listing NOT found'
+            });
         }
 
         if (existingListing.user_id != userId) {
-            return res.status(403).json({ error: 'FORBIDDEN. You can only edit your own listings!' });
+            return res.status(403).json({
+                error: 'FORBIDDEN. You can only edit your own listings!'
+            });
         }
 
-        const updateData: Record<string, any> ={};
+        const updateData: Record<string, any> = {};
+
         if (title != undefined) updateData.title = title;
         if (category != undefined) updateData.category = category;
         if (description != undefined) updateData.description = description;
+
         if (status != undefined) {
-            const cleanStatus = typeof status == 'string' ? status.trim().toLowerCase() : '';
-            if (cleanStatus != 'lost' && cleanStatus != 'found' && cleanStatus != 'reunited') {
-                return res.status(400).json({ error: 'Status must be lost, found OR reunited.' });
+            const cleanStatus =
+                typeof status == 'string'
+                    ? status.trim().toLowerCase()
+                    : '';
+
+            if (
+                cleanStatus != 'lost' &&
+                cleanStatus != 'found' &&
+                cleanStatus != 'reunited'
+            ) {
+                return res.status(400).json({
+                    error: 'Status must be lost, found OR reunited.'
+                });
             }
+
             updateData.status = cleanStatus;
 
-            if (cleanStatus == 'reunited' && existingListing.status != 'reunited') {
+            if (
+                cleanStatus == 'reunited' &&
+                existingListing.status != 'reunited'
+            ) {
                 const now = new Date();
                 const year = now.getFullYear();
                 const month = String(now.getMonth() + 1).padStart(2, '0');
                 const day = String(now.getDate()).padStart(2, '0');
+
                 updateData.reunited_on = `${year}-${month}-${day}`;
+
             } else if (cleanStatus != 'reunited') {
                 updateData.reunited_on = null;
             }
@@ -169,7 +281,9 @@ router.put('/:id', requireAuth, async (req, res) => {
             const campusLocation = await findCampusLocation(location_id);
 
             if (!campusLocation) {
-                return res.status(400).json({ error: 'Please choose a valid campus location.' });
+                return res.status(400).json({
+                    error: 'Please choose a valid campus location.'
+                });
             }
 
             updateData.location_id = campusLocation.id;
@@ -177,7 +291,9 @@ router.put('/:id', requireAuth, async (req, res) => {
         }
 
         if (Object.keys(updateData).length == 0) {
-            return res.status(400).json({ error: 'No update fields provided.' });
+            return res.status(400).json({
+                error: 'No update fields provided.'
+            });
         }
 
         const updatedListing = await (db as any)
@@ -188,21 +304,30 @@ router.put('/:id', requireAuth, async (req, res) => {
             .returning("id")
             .executeTakeFirst();
 
-            if (!updatedListing) {
+        if (!updatedListing) {
             return res.status(404).json({
-            error: "Listing no longer exists"
+                error: "Listing no longer exists"
             });
         }
 
-        res.json({ success: true, message: 'Listing updated successfully! '});
+        res.json({
+            success: true,
+            message: 'Listing updated successfully! '
+        });
+
     } catch (err) {
         console.error('Failed to update listing:', err);
-        res.status(500).json({ error: 'Failed to update listing' });
+
+        res.status(500).json({
+            error: 'Failed to update listing'
+        });
     }
 });
 
+// Create a listing with an optional photo
+router.post("/", requireAuth, uploadPhoto, async (req, res) => {
+    let photoKey: string | null = null;
 
-router.post("/", requireAuth, async (req, res) => {
     try {
         // Get information from the request
         const {
@@ -292,6 +417,20 @@ router.post("/", requireAuth, async (req, res) => {
             });
         }
 
+        // Upload the optional listing photo
+        if (req.file) {
+            try {
+                photoKey = await savePhoto(req.file);
+
+            } catch (error) {
+                console.error("Photo upload failed:", error);
+
+                return res.status(502).json({
+                    error: "Failed to upload photo. Please try again."
+                });
+            }
+        }
+
         // Create the new listing in PostgreSQL
         const [newListing] = await (db as any)
             .insertInto("listings")
@@ -303,10 +442,14 @@ router.post("/", requireAuth, async (req, res) => {
                 location: campusLocation.name,
                 location_id: campusLocation.id,
                 listing_date: listing_date,
-                user_id: userId
+                user_id: userId,
+                photo_key: photoKey
             })
             .returningAll()
             .execute();
+
+        // The photo reference has been saved successfully
+        photoKey = null;
 
         // Return the newly created listing with its coordinates
         return res.status(201).json({
@@ -316,6 +459,16 @@ router.post("/", requireAuth, async (req, res) => {
         });
 
     } catch (err) {
+        // Clean up the uploaded photo if listing creation fails
+        if (photoKey) {
+            try {
+                await deletePhoto(photoKey);
+
+            } catch (cleanupError) {
+                console.error("Photo cleanup failed:", cleanupError);
+            }
+        }
+
         console.error("FAILED to create listing:", err);
 
         return res.status(500).json({
@@ -324,13 +477,14 @@ router.post("/", requireAuth, async (req, res) => {
     }
 });
 
-
 router.delete('/:id', requireAuth, async (req, res) => {
-    try{
+    try {
         const id = parseInt(req.params.id as string);
 
         if (isNaN(id)) {
-            return res.status(400).json({ error: 'Invalid listing ID format. Must be a number.' });
+            return res.status(400).json({
+                error: 'Invalid listing ID format. Must be a number.'
+            });
         }
 
         const userId = req.session.userId!;
@@ -340,13 +494,17 @@ router.delete('/:id', requireAuth, async (req, res) => {
             .selectAll()
             .where("id", "=", id)
             .executeTakeFirst();
-        
+
         if (!existingListing) {
-            return res.status(404).json({ error: "Listing NOT found" });
+            return res.status(404).json({
+                error: "Listing NOT found"
+            });
         }
 
         if (existingListing.user_id != userId) {
-            return res.status(403).json({ error: "FORBIDDEN: You can only delete your own posts!" });
+            return res.status(403).json({
+                error: "FORBIDDEN: You can only delete your own posts!"
+            });
         }
 
         const deletedListing = await (db as any)
@@ -362,10 +520,30 @@ router.delete('/:id', requireAuth, async (req, res) => {
             });
         }
 
-        res.json({ success: true, message: 'Listings deleted successfully!' });
+        // Delete the photo from object storage
+        if (existingListing.photo_key) {
+            try {
+                await deletePhoto(existingListing.photo_key);
+
+            } catch (cleanupError) {
+                console.error(
+                    "Deleted listing photo cleanup failed:",
+                    cleanupError
+                );
+            }
+        }
+
+        res.json({
+            success: true,
+            message: 'Listings deleted successfully!'
+        });
+
     } catch (err) {
         console.error('Failed to delete listing:', err);
-        res.status(500).json({ error: 'Failed to delete listing' });
+
+        res.status(500).json({
+            error: 'Failed to delete listing'
+        });
     }
 });
 

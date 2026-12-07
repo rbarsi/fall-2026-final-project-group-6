@@ -1,9 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchLocations, type CampusLocation } from '../locations';
 
+const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
+
+const ALLOWED_PHOTO_TYPES = [
+    'image/jpeg',
+    'image/png',
+    'image/webp'
+];
+
 export default function ListingForm() {
-    const [formData, setFormData] = useState ({
+    const [formData, setFormData] = useState({
         title: '',
         category: '',
         description: '',
@@ -13,10 +21,16 @@ export default function ListingForm() {
     });
 
     const navigate = useNavigate();
+
     const [error, setError] = useState('');
-    const [success, setSuccess] = useState(false);
+    const [photoError, setPhotoError] = useState('');
     const [loading, setLoading] = useState(false);
     const [locations, setLocations] = useState<CampusLocation[]>([]);
+
+    const [photo, setPhoto] = useState<File | null>(null);
+    const [photoPreview, setPhotoPreview] = useState('');
+
+    const photoInputRef = useRef<HTMLInputElement>(null);
 
     // Load the campus locations for the dropdown
     useEffect(() => {
@@ -44,10 +58,7 @@ export default function ListingForm() {
     ) => {
         setPhotoError('');
 
-        let selectedPhoto: File | undefined;
-        if (e.target.files && e.target.files.length > 0) {
-            selectedPhoto = e.target.files[0];
-        }
+        const selectedPhoto = e.target.files?.[0];
 
         if (!selectedPhoto) {
             setPhoto(null);
@@ -90,47 +101,56 @@ export default function ListingForm() {
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
+
+        if (photoError || loading) {
+            return;
+        }
+
         setLoading(true);
 
         try {
-            const response = await fetch ('/api/listings', {
+            const body = new FormData();
+
+            // Add all existing listing fields
+            Object.entries(formData).forEach(([key, value]) => {
+                body.append(key, value);
+            });
+
+            // Attach the optional photo
+            if (photo) {
+                body.append('photo', photo);
+            }
+
+            const response = await fetch('/api/listings', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(formData),
+                credentials: 'same-origin',
+                body: body,
             });
 
             const data = await response.json();
+
             if (!response.ok) {
-                let errorMessage = 'Failed to create listing.';
-                if (data.error) {
-                    errorMessage = data.error;
-                }
-                throw new Error(errorMessage);
+                throw new Error(
+                    data.error || 'Failed to create listing.'
+                );
             }
+
             navigate('/');
+
         } catch (err) {
-            if (err instanceof Error) {
-                setError(err.message);
-            } else {
-                setError('Failed to submit listing. Please try again.');
-            }
+            setError(
+                err instanceof Error
+                    ? err.message
+                    : 'Failed to submit listing. Please try again.'
+            );
+
         } finally {
             setLoading(false);
         }
     };
 
-    let buttonText = 'Submit New Listing';
-    if (loading) {
-        buttonText = 'Submitting...';
-    }
-
-    let isSubmitDisabled = loading;
-    if (photoError) {
-        isSubmitDisabled = true;
-    }
-
     return (
-        <form onSubmit={handleSubmit} className="card listing-form">
+        <form onSubmit={handleSubmit} className="listing-form">
 
             <h2>Report Lost or Found Item.</h2>
 
@@ -140,11 +160,18 @@ export default function ListingForm() {
                 </div>
             )}
 
+            {error && <p role="alert" className="form-error">{error}</p>}
+
             <label>Title / Item Name</label>
             <input
                 type="text"
                 value={formData.title}
-                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                onChange={(e) =>
+                    setFormData({
+                        ...formData,
+                        title: e.target.value
+                    })
+                }
                 required
             />
 
@@ -153,45 +180,88 @@ export default function ListingForm() {
                 type="text"
                 placeholder="Electronics, ID, Card, Car Keys"
                 value={formData.category}
-                onChange={(e) => setFormData({ ...formData, category: e.target.value})}
+                onChange={(e) =>
+                    setFormData({
+                        ...formData,
+                        category: e.target.value
+                    })
+                }
                 required
             />
 
             <label>Location</label>
             <select
                 value={formData.location_id}
-                onChange={(e) => setFormData({ ...formData, location_id: e.target.value })}
+                onChange={(e) =>
+                    setFormData({
+                        ...formData,
+                        location_id: e.target.value
+                    })
+                }
+                style={{
+                    padding: '8px',
+                    borderRadius: '4px',
+                    border: '1px solid #ccc'
+                }}
                 required
-                >
-                    <option value="">Where was it lost or found?</option>
-                    {locations.map((location) => (
-                        <option key={location.id} value={location.id}>{location.name}</option>
-                    ))}
-                </select>
+            >
+                <option value="">
+                    Where was it lost or found?
+                </option>
+
+                {locations.map((location) => (
+                    <option
+                        key={location.id}
+                        value={location.id}
+                    >
+                        {location.name}
+                    </option>
+                ))}
+            </select>
 
             <label>Date</label>
             <input
                 type="date"
                 value={formData.listing_date}
-                onChange={(e) => setFormData({ ...formData, listing_date: e.target.value })}
+                onChange={(e) =>
+                    setFormData({
+                        ...formData,
+                        listing_date: e.target.value
+                    })
+                }
                 required
             />
 
             <label>Status</label>
             <select
                 value={formData.status}
-                onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                >
-                    <option value="lost">Lost</option>
-                    <option value="found">Found</option>
-                </select>
+                onChange={(e) =>
+                    setFormData({
+                        ...formData,
+                        status: e.target.value
+                    })
+                }
+                style={{
+                    padding: '8px',
+                    borderRadius: '4px',
+                    border: '1px solid #ccc'
+                }}
+            >
+                <option value="lost">Lost</option>
+                <option value="found">Found</option>
+            </select>
 
             <label>Description</label>
             <textarea
-                    placeholder="Please provide as many details as you can including a photo."
-                    value={formData.description}
-                    onChange={(e) => setFormData({ ...formData, description: e.target.value})}
-                    required
+                placeholder="Please provide as many details about the item as you can."
+                value={formData.description}
+                onChange={(e) =>
+                    setFormData({
+                        ...formData,
+                        description: e.target.value
+                    })
+                }
+                required
             />
 
             {/* Optional photo attachment */}
@@ -273,10 +343,13 @@ export default function ListingForm() {
 
             <button
                 type="submit"
-                disabled={isSubmitDisabled}
+                disabled={loading || Boolean(photoError)}
             >
-                {buttonText}
+                {loading
+                    ? 'Submitting...'
+                    : 'Submit New Listing'}
             </button>
+
         </form>
     );
 }

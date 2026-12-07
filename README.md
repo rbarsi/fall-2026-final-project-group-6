@@ -172,3 +172,41 @@ See the [security review](docs/security-review.md) for what was checked and the 
 ## Releases
 
 Releases are published as **Find My Item!** on the [Releases page](https://github.com/rbarsi/fall-2026-final-project-group-6/releases). Tags use the `V0.x.y` format.
+## Listing Photo Uploads
+
+Users can optionally attach one photo when creating a lost
+or found listing.
+
+- Supported formats: JPEG, PNG and WebP.
+- Maximum file size: 5 MB (5,242,880 bytes).
+- Image types and file sizes are validated on the backend.
+- Images are stored in S3-compatible object storage.
+- PostgreSQL stores the image reference.
+- Storage credentials remain on the backend.
+- Failed uploads display an error message.
+- Photos appear on Browse, Search Listings, My Listings,
+  and Listing Details pages.
+
+### Local Object Storage
+
+SeaweedFS provides S3-compatible object storage for local
+development.
+
+Start the database and object storage using:
+
+    docker compose up -d
+
+The local S3 endpoint is http://127.0.0.1:8333.
+The storage bucket is listing-photos.
+
+Storage environment variables are documented in
+backend/.env.example.
+
+### Photo API
+
+- POST /api/listings accepts multipart/form-data with an
+  optional photo field. Existing JSON requests are supported.
+- GET /api/listings/:id/photo retrieves the listing photo.
+
+Production deployments require a configured S3-compatible
+storage service and private backend credentials.

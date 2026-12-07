@@ -1,8 +1,10 @@
+import { ListingPhoto } from "./Components/ListingPhoto";
 import { useEffect, useState } from "react";
 import { Link } from 'react-router-dom';
 import { fetchLocations, type CampusLocation } from './locations';
 
 interface Listing {
+    photo_key?: string | null;
     id: number;
     title: string;
     category: string;
