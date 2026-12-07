@@ -25,8 +25,6 @@ export default function ListingForm() {
             .catch((err) => setError(err.message));
     }, []);
 
-<<<<<<< Updated upstream
-=======
     // Create and clean up the image preview
     useEffect(() => {
         if (!photo) {
@@ -89,7 +87,6 @@ export default function ListingForm() {
         }
     };
 
->>>>>>> Stashed changes
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError('');
@@ -104,52 +101,25 @@ export default function ListingForm() {
 
             const data = await response.json();
             if (!response.ok) {
-<<<<<<< Updated upstream
-                throw new Error(data.error || 'FAILED TO CREATE LISTING');
-=======
                 let errorMessage = 'Failed to create listing.';
                 if (data.error) {
                     errorMessage = data.error;
                 }
                 throw new Error(errorMessage);
->>>>>>> Stashed changes
             }
             navigate('/');
-<<<<<<< Updated upstream
-            // Redirects to new listing IF created listing.
-            //window.location.href = '/listings/';
-           // if (response.ok) {
-           //     navigate('/listings');
-           // } 
-        } catch (err: any) {
-            setError(err.message);
-=======
         } catch (err) {
             if (err instanceof Error) {
                 setError(err.message);
             } else {
                 setError('Failed to submit listing. Please try again.');
             }
->>>>>>> Stashed changes
         } finally {
             setLoading(false);
         }
     };
 
     let buttonText = 'Submit New Listing';
-<<<<<<< Updated upstream
-        if (loading) {
-        buttonText = 'Submitting...';
-    }
-    
-    return (
-        <form onSubmit={handleSubmit} className="card listing-form">
-            <h2>Report Lost or Found Item.</h2>
-
-            {error && <p role="alert" className="form-error">{error}</p>}
-
-            <label>Title / Item Name </label>
-=======
     if (loading) {
         buttonText = 'Submitting...';
     }
@@ -171,7 +141,6 @@ export default function ListingForm() {
             )}
 
             <label>Title / Item Name</label>
->>>>>>> Stashed changes
             <input
                 type="text"
                 value={formData.title}
@@ -225,9 +194,6 @@ export default function ListingForm() {
                     required
             />
 
-<<<<<<< Updated upstream
-            <button type="submit" disabled={loading}>
-=======
             {/* Optional photo attachment */}
             <label htmlFor="listing-photo">
                 Item Photo (Optional)
@@ -309,7 +275,6 @@ export default function ListingForm() {
                 type="submit"
                 disabled={isSubmitDisabled}
             >
->>>>>>> Stashed changes
                 {buttonText}
             </button>
         </form>

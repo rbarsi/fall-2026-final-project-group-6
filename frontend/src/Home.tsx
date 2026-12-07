@@ -296,9 +296,6 @@ export function Home() {
                         <Link to={'/listings/' + item.id}  className="listing-link">
                         {item.title}
                         </Link>
-<<<<<<< Updated upstream
-                    </h4>
-=======
                     </h3>
                     <ListingPhoto
                         key={item.id + '-' + item.photo_key}
@@ -308,7 +305,6 @@ export function Home() {
                         maxHeight={250}
                     />
 
->>>>>>> Stashed changes
                     {item.location && (
                         <p className="listing-location">Location: {item.location}</p>
                     )}
