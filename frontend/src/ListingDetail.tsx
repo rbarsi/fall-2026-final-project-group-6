@@ -82,17 +82,33 @@ export function ListingDetail ({currentUser }: ListingDetailProps) {
     if (error || !listing) {
         return (
             <div>
+<<<<<<< Updated upstream
                 <p>{error || "Listing not found."}</p>
                 <Link to="/">Back to Listings page</Link>
+=======
+                <p className="form-error">{error || "Listing not found."}</p>
+
+                <Link to="/" className="listing-link">
+                    Back to Listings page
+                </Link>
+>>>>>>> Stashed changes
             </div>
         );
     }
 
     return (
         <div>
+<<<<<<< Updated upstream
             <Link to="/">Back to Listings page</Link>
 
             <article style={{ border: "1px solid #ccc", padding: "20px", borderRadius: "6px", marginTop: "15px" }}>
+=======
+            <Link to="/" className="listing-link">
+                Back to Listings page
+            </Link>
+
+            <article className="listing-card">
+>>>>>>> Stashed changes
                 <h2>{listing.title}</h2>
                 <p><strong>Status:</strong> {statusLabel(listing)}</p>
                 <p><strong>Category:</strong> {listing.category}</p>
