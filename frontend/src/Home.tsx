@@ -38,15 +38,6 @@ export function Home() {
         location_id: '',
     });
 
-    const getStatusStyle = (status: string): React.CSSProperties => {
-        switch (status) {
-            case 'lost': return { background: '#ffebee', color: '#c62828' };
-            case 'found': return { background: '#e8f5e9', color: '#2e7d32' };
-            case 'reunited': return { background: '#e3f2fd', color: '#1565c0' };
-            default: return { background: '#f5f5f5', color: '#667' };
-        };
-    }
-
     const handleStartEdit = (item: Listing) => {
         setEditingId(item.id);
         setEditForm({
@@ -304,7 +295,6 @@ export function Home() {
                         id={item.id}
                         title={item.title}
                         photoKey={item.photo_key}
-                        maxHeight={250}
                     />
 
                     {item.location && (

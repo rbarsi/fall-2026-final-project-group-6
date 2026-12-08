@@ -114,6 +114,10 @@ textarea:focus-visible {
   gap: .5rem;
 }
 
+.button-link.form-error:hover {
+  color: var(--danger);
+}
+
 /* ===== Forms ===== */
 input:not([type="checkbox"]):not([type="radio"]),
 select,
