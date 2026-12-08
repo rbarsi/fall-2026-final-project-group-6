@@ -12,6 +12,14 @@ type Listing = {
   location: string | null;
   listing_date: string | null;
   photo_key?: string | null;
+  distance_meters?: number;
+};
+
+type CampusLocation = {
+  id: number;
+  name: string;
+  latitude: number;
+  longitude: number;
 };
 
 export function ListingSearch() {
@@ -27,6 +35,50 @@ export function ListingSearch() {
   const [location, setLocation] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+
+  const [campusLocations, setCampusLocations] = useState<CampusLocation[]>([]);
+  const [campusLocationsError, setCampusLocationsError] = useState("");
+  const [nearLocationId, setNearLocationId] = useState("");
+  const [radiusFeet, setRadiusFeet] = useState("1000");
+
+  // Keep results from a previous radius from appearing under a new radius.
+  const radiusKey = nearLocationId ? `${nearLocationId}:${radiusFeet}` : "";
+  const [loadedRadiusKey, setLoadedRadiusKey] = useState("");
+
+  // Load available campus locations.
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadCampusLocations() {
+      try {
+        const response = await fetch("/api/locations", {
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error("Could not load campus locations.");
+        }
+
+        const data: unknown = await response.json();
+
+        if (!Array.isArray(data)) {
+          throw new Error("Invalid campus locations response.");
+        }
+
+        if (!controller.signal.aborted) {
+          setCampusLocations(data as CampusLocation[]);
+          setCampusLocationsError("");
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setCampusLocationsError("Could not load campus locations.");
+        }
+      }
+    }
+
+    void loadCampusLocations();
+    return () => controller.abort();
+  }, []);
 
   // Load all listings separately for stable filter options.
   useEffect(() => {
@@ -78,8 +130,20 @@ export function ListingSearch() {
         try {
           const query = search.trim();
 
-          const url = query
-            ? `/api/listings?q=${encodeURIComponent(query)}`
+          const params = new URLSearchParams();
+
+          if (query) {
+            params.set("q", query);
+          }
+
+          if (nearLocationId) {
+            params.set("nearLocationId", nearLocationId);
+            // PostGIS uses meters; the search interface uses feet.
+            params.set("radiusMeters", (Number(radiusFeet) * 0.3048).toFixed(4));
+          }
+
+          const url = params.toString()
+            ? `/api/listings?${params.toString()}`
             : "/api/listings";
 
           const response = await fetch(url, {
@@ -118,6 +182,7 @@ export function ListingSearch() {
           }
         } finally {
           if (!controller.signal.aborted) {
+            setLoadedRadiusKey(radiusKey);
             setLoading(false);
           }
         }
@@ -130,7 +195,7 @@ export function ListingSearch() {
       clearTimeout(timeout);
       controller.abort();
     };
-  }, [search]);
+  }, [search, nearLocationId, radiusFeet, radiusKey]);
 
   // Category options come from ALL listings.
   const categories = useMemo(
@@ -205,6 +270,8 @@ export function ListingSearch() {
     setLocation("");
     setStartDate("");
     setEndDate("");
+    setNearLocationId("");
+    setRadiusFeet("1000");
   }
 
   return (
@@ -255,6 +322,7 @@ export function ListingSearch() {
           Location
           <select
             value={location}
+            disabled={Boolean(nearLocationId)}
             onChange={(e) => setLocation(e.target.value)}
           >
             <option value="">All Locations</option>
@@ -264,6 +332,43 @@ export function ListingSearch() {
                 {item}
               </option>
             ))}
+          </select>
+        </label>
+
+        <label>
+          Search Near Campus Location
+          <select
+            value={nearLocationId}
+            onChange={(e) => {
+              setNearLocationId(e.target.value);
+              if (e.target.value) {
+                setLocation("");
+              }
+            }}
+          >
+            <option value="">Any Campus Location</option>
+            {campusLocations.map((item) => (
+              <option key={item.id} value={item.id}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          Search Radius
+          <select
+            value={radiusFeet}
+            disabled={!nearLocationId}
+            onChange={(e) => setRadiusFeet(e.target.value)}
+          >
+            <option value="100">100 feet</option>
+            <option value="250">250 feet</option>
+            <option value="500">500 feet</option>
+            <option value="1000">1,000 feet</option>
+            <option value="2500">2,500 feet</option>
+            <option value="5000">5,000 feet</option>
+            <option value="10000">10,000 feet</option>
           </select>
         </label>
 
@@ -290,6 +395,10 @@ export function ListingSearch() {
         <p role="alert">{filterOptionsError}</p>
       )}
 
+      {campusLocationsError && (
+        <p role="alert">{campusLocationsError}</p>
+      )}
+
       <button type="button" onClick={clearFilters}>
         Clear Filters
       </button>
@@ -300,17 +409,20 @@ export function ListingSearch() {
         </p>
       )}
 
-      {loading ? (
+      {loading || loadedRadiusKey !== radiusKey ? (
         <p>Loading listings...</p>
       ) : error ? (
         <p role="alert">{error}</p>
       ) : !invalidDates ? (
         <>
-          <p>{filteredListings.length} matching listings</p>
+          <p>
+            {filteredListings.length} matching listings
+            {nearLocationId && " · Nearest first"}
+          </p>
 
           {filteredListings.length === 0 ? (
             <p role="status">
-              {!search.trim() && listings.length === 0
+              {!search.trim() && !nearLocationId && listings.length === 0
                 ? "No listings have been posted yet."
                 : "No matching listings found. Try changing your search or clearing the filters."}
             </p>
@@ -352,6 +464,13 @@ export function ListingSearch() {
                     <strong>Location:</strong>{" "}
                     {item.location || "Not specified"}
                   </p>
+
+                  {nearLocationId && typeof item.distance_meters === "number" && (
+                    <p>
+                      <strong>Distance:</strong>{" "}
+                      {Math.round(item.distance_meters / 0.3048).toLocaleString()} ft away
+                    </p>
+                  )}
 
                   <p>
                     <strong>Date:</strong>{" "}
