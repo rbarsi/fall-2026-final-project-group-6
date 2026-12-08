@@ -210,3 +210,17 @@ backend/.env.example.
 
 Production deployments require a configured S3-compatible
 storage service and private backend credentials.
+
+### Location-Based Search
+
+- Users can select a campus location and a search radius.
+- Search radiuses range from 100 to 10,000 feet.
+- Results are filtered by geographic distance and ordered
+  from nearest to farthest.
+- Distances are displayed in feet.
+- Location-based search works alongside keyword, category,
+  status, and date filters.
+- PostgreSQL uses PostGIS and a GiST spatial index for
+  geographic queries.
+- Backend tests cover distance ordering, radius boundaries,
+  invalid parameters, and combined keyword searches.
