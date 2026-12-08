@@ -343,7 +343,6 @@ export function Home() {
                     />
 
                     {item.location && coords ? (
-
                         <a
                             href={`https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lng}`}
                             target="_blank"
@@ -355,8 +354,7 @@ export function Home() {
                         ) : item.location ? (
                             <p className="listing-location">Location: {item.location}</p>
                         ) : null}
-                        
-
+                        <p className="listing-description">{item.description}</p>
                     <div className="listing-actions">
                         <Link to={'/listings/' + item.id}>
                         View &amp; Comment
