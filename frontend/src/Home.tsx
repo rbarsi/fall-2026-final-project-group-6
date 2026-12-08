@@ -129,6 +129,22 @@ export function Home() {
 
     }, []);
 
+    const [FocusTarget, setFocusTarget] = useState<{
+        listingId: number;
+        lat: number;
+        lng: number;
+        nonce: number;
+    } | null>(null);
+
+    const onSelectLocation = (target: {
+        listingId: number;
+        lat: number;
+        lng: number;
+        nonce: number;
+    }) => {
+        setFocusTarget(target);
+    };
+
     return (
         <section className="listing-search">
 
@@ -175,7 +191,36 @@ export function Home() {
         )}
 
         <div className="listing-results">
-            {listings.map((item) => (
+            {listings.map((item) => {
+                let matchedLocation: CampusLocation | undefined;
+
+                if (item.location_id != null) {
+                    matchedLocation = locations.find((loc) => loc.id == item.location_id);
+                } else if (item.location) {
+                    const locationName = item.location;
+                    matchedLocation = locations.find(
+                        (loc) => loc.name.toLowerCase() == locationName.toLowerCase()
+                    );
+                }
+
+                const fallbackBuilding = locations.find(
+                    (b) => b.name.toLowerCase() === item.location?.toLowerCase()
+                );
+
+                const rawLat = (item as { latitude?: number | null }).latitude
+                    ?? (matchedLocation as { latitude?: number | null } | undefined)?.latitude
+                    ?? fallbackBuilding?.latitude;
+                const rawLng = (item as { longitude?: number | undefined })?.longitude
+                    ?? (matchedLocation as { longitude?: number | null} | undefined)?.longitude
+                    ?? fallbackBuilding?.longitude;
+
+                let coords: { lat: number, lng: number } | null = null;
+                if (typeof rawLat === 'number' && typeof rawLng === 'number') {
+                    coords = { lat: rawLat, lng: rawLng };
+                }
+
+
+                return (
                 <div key={item.id} className="listing-card">
                     {editingId == item.id ? (
                         <div className="form-stack">
@@ -297,10 +342,20 @@ export function Home() {
                         photoKey={item.photo_key}
                     />
 
-                    {item.location && (
-                        <p className="listing-location">Location: {item.location}</p>
-                    )}
-                    <p className="listing-description">{item.description}</p>
+                    {item.location && coords ? (
+
+                        <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lng}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="button-link location-link"
+                            >
+                                location: {item.location}
+                            </a>
+                        ) : item.location ? (
+                            <p className="listing-location">Location: {item.location}</p>
+                        ) : null}
+                        
 
                     <div className="listing-actions">
                         <Link to={'/listings/' + item.id}>
@@ -324,7 +379,8 @@ export function Home() {
                     </>
                   )}
                 </div>
-            ))}
+                );
+            })}
         </div>
         </section>
     );

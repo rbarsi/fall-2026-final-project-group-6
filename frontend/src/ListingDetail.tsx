@@ -17,6 +17,14 @@ type Listing = {
     photo_key?: string | null;
 };
 
+// Renders building as clickable link
+interface FocusTarget {
+    listingId: number;
+    lat: number;
+    lng: number;
+    nonce: number;
+}
+
 // Show a date-only value as the same calendar day
 function formatDateOnly(value: string) {
     const [year, month, day] = value
@@ -111,6 +119,7 @@ export function ListingDetail({
     if (loading) {
         return <p>Loading listing...</p>;
     }
+    
 
     if (error || !listing) {
         return (
@@ -123,6 +132,7 @@ export function ListingDetail({
             </div>
         );
     }
+    
 
     return (
         <div>
@@ -166,6 +176,8 @@ export function ListingDetail({
                         ? formatDateOnly(listing.listing_date)
                         : "Not specified"}
                 </p>
+
+                
 
                 <p>{listing.description}</p>
 
