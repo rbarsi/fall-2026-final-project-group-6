@@ -218,7 +218,9 @@ router.get("/:id/photo", async (req, res) => {
 
         res.setHeader("Content-Type", photo.ContentType);
         res.setHeader("X-Content-Type-Options", "nosniff");
-        res.setHeader("Cache-Control", "no-store");
+        // A listing's photo never changes, so browsers can keep it for a day.
+        // This also keeps us under the storage provider's free daily download limit.
+        res.setHeader("Cache-Control", "private, max-age=86400");
 
         return res.send(Buffer.from(image));
 

@@ -20,7 +20,7 @@ This project is a student-built prototype and is not an official UNC Charlotte s
 
 - Sign up, log in, and log out (passwords are hashed; sessions are stored in Postgres)
 - View, edit, and delete your own account
-- Post lost or found items with a category, campus location, and date
+- Post lost or found items with a category, campus location, date, and an optional photo
 - Browse all listings or view a single listing
 - Search listing titles and descriptions by keyword, with the best matches first
 - Filter listings by lost or found, category, location, and date range on the **Search Listings** page
@@ -157,7 +157,22 @@ The [live site](https://fall-2026-final-project-group-6.onrender.com) is hosted 
 - **Build command:** `npm ci --include=dev && npm run build`
 - **Start command:** `npm start`
 - **Health check path:** `/api/health/database`
-- **Environment variables:** `DATABASE_URL` (the database's internal URL), `SESSION_SECRET`, `NODE_ENV=production`, and `NODE_VERSION=22`
+- **Environment variables:** `DATABASE_URL` (the database's internal URL), `SESSION_SECRET`, `NODE_ENV=production`, `NODE_VERSION=22`, and the photo storage variables below
+
+### Photo storage on Render
+
+Listing photos are stored in a private [Backblaze B2](https://www.backblaze.com/cloud-storage) bucket (free plan, S3-compatible). The app reads and writes it through the backend, so the browser never talks to B2 and the Content-Security-Policy needs no change. Render needs these environment variables:
+
+| Variable | Value |
+|---|---|
+| `S3_ENDPOINT` | The bucket's endpoint **with `https://`**, e.g. `https://s3.us-east-005.backblazeb2.com` |
+| `S3_REGION` | The region in the endpoint, e.g. `us-east-005` |
+| `S3_BUCKET` | The bucket name |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | A B2 application key limited to that bucket, with read and write access |
+| `S3_FORCE_PATH_STYLE` | `true` |
+| `AWS_REQUEST_CHECKSUM_CALCULATION`, `AWS_RESPONSE_CHECKSUM_VALIDATION` | `WHEN_REQUIRED` (skips extra checksum headers that some S3-compatible services reject) |
+
+Never commit these keys. If a photo upload fails, Render's logs show a `Photo upload failed:` line with the reason. Browsers keep each photo for a day, which keeps downloads under B2's free daily limit.
 
 Render deploys `main` automatically after each merge. Because `npm start` runs migrations first, a migration that fails stops the deploy, and the previous version keeps running. Never rename or edit a merged migration.
 
@@ -172,6 +187,7 @@ See the [security review](docs/security-review.md) for what was checked and the 
 ## Releases
 
 Releases are published as **Find My Item!** on the [Releases page](https://github.com/rbarsi/fall-2026-final-project-group-6/releases). Tags use the `V0.x.y` format.
+
 ## Listing Photo Uploads
 
 Users can optionally attach one photo when creating a lost
@@ -208,8 +224,9 @@ backend/.env.example.
   optional photo field. Existing JSON requests are supported.
 - GET /api/listings/:id/photo retrieves the listing photo.
 
-Production deployments require a configured S3-compatible
-storage service and private backend credentials.
+- GET /api/listings/:id/photo retrieves the listing photo.
+
+Production uses Backblaze B2; see [Photo storage on Render](#photo-storage-on-render).
 
 ### Location-Based Search
 
