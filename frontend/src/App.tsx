@@ -44,7 +44,10 @@ export function App() {
     <>
       <header className="site-header">
         <div className="site-header-inner">
-          <Link to="/" className="brand">Campus Lost and Found</Link>
+          <Link to="/" className="brand">
+            <img src="/All-in-C.png" alt="" className="brand-icon"/>
+          <span>Campus Lost and Found</span>
+        </Link>
 
           <button
             type="button"

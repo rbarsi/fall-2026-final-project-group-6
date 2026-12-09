@@ -27,6 +27,26 @@ body {
   color: var(--text);
   /* Long words and links wrap instead of making the page scroll sideways */
   overflow-wrap: break-word;
+
+  /*background image*/
+  background-color: var(--background);
+  background-image:
+      linear-gradient(rgba(245, 246, 247, 0.88), rgba(245, 246, 247, 0.88)),
+      url("/All-in-C.png");
+  background-repeat: no-repeat, repeat;
+  background-size: auto, 375px 375px;
+
+  /* Scrolling animation */
+  animation: driftingSideways 6s linear infinite;
+  will-change: transform;
+}
+@keyframes driftingSideways {
+  0% {
+    background-position: 0 0, 0 0;
+  }
+  100% {
+    background-position: 0 0, -350px 350px;
+  }
 }
 
 img,
@@ -388,6 +408,15 @@ textarea {
   font-weight: 600;
 }
 
+.brand-icon {
+  width: auto;
+  height: 28px;
+  margin-right: 0.5rem;
+  border-radius: 4px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
 .listing-filters input,
 .listing-filters select {
   width: 100%;
@@ -405,6 +434,15 @@ textarea {
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.listing-card:hover {
+  transform: scale(1.02);
+  border-color: var(--green);
+  box-shadow:
+    0 12px 24px rgb(3, 183, 123)
+    0 0 0 1px rgb(3, 200,123)
 }
 
 .listing-card h3 {
