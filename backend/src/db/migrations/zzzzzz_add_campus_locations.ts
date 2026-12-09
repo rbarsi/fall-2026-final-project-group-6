@@ -12,7 +12,7 @@ const campusLocations = [
   { name: "Prospector Hall", latitude: 35.306814, longitude: -80.730845 },
   { name: "Kennedy Hall", latitude: 35.305985, longitude: -80.730941 },
   { name: "Cato Hall", latitude: 35.305458, longitude: -80.728728 },
-  { name: "Burson Hall)", latitude: 35.307573, longitude: -80.732463 },
+  { name: "Burson Hall", latitude: 35.307573, longitude: -80.732463 },
   { name: "McEniry Hall", latitude: 35.307103, longitude: -80.730069 },
   { name: "EPIC Building", latitude: 35.308936, longitude: -80.741430 },
   { name: "Grigg Hall", latitude: 35.310919, longitude: -80.741495 },
