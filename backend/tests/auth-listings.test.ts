@@ -712,3 +712,220 @@ describe("Keyword search", () => {
     expect(response.body[0].search_vector).toBeUndefined();
   });
 });
+
+// LOCATION RADIUS SEARCH TESTS
+
+async function createRadiusListings() {
+  const agent = await loginAs(testUser);
+
+  // Create listings in reverse distance order.
+  const locations = [
+    {
+      name: "EPIC Building",
+      title: "Lost Laptop"
+    },
+    {
+      name: "Cone University Center",
+      title: "Lost Keys"
+    },
+    {
+      name: "Atkins Library",
+      title: "Lost Backpack"
+    }
+  ];
+
+  for (const location of locations) {
+    const result = await pool.query(
+      "SELECT id FROM campus_locations WHERE name = $1",
+      [location.name]
+    );
+
+    expect(result.rows).toHaveLength(1);
+
+    const response = await agent
+      .post("/api/listings")
+      .send({
+        ...testListing,
+        title: location.title,
+        description: "Missing student item",
+        location_id: result.rows[0].id
+      });
+
+    expect(response.status).toBe(201);
+  }
+}
+
+describe("Location radius search", () => {
+
+  it("orders listings from nearest to farthest", async () => {
+    await createRadiusListings();
+
+    const response = await request(app)
+      .get("/api/listings")
+      .query({
+        nearLocationId: testListing.location_id,
+        radiusMeters: 2000
+      });
+
+    expect(response.status).toBe(200);
+
+    expect(titlesOf(response)).toEqual([
+      "Lost Backpack",
+      "Lost Keys",
+      "Lost Laptop"
+    ]);
+
+    const distances = response.body.map(
+      (listing: { distance_meters: number }) =>
+        listing.distance_meters
+    );
+
+    expect(distances[0]).toBeCloseTo(0);
+    expect(distances[1]).toBeGreaterThan(distances[0]);
+    expect(distances[2]).toBeGreaterThan(distances[1]);
+  });
+
+  it("excludes listings outside the selected radius", async () => {
+    await createRadiusListings();
+
+    const response = await request(app)
+      .get("/api/listings")
+      .query({
+        nearLocationId: testListing.location_id,
+        radiusMeters: 250
+      });
+
+    expect(response.status).toBe(200);
+
+    expect(titlesOf(response)).toEqual([
+      "Lost Backpack",
+      "Lost Keys"
+    ]);
+
+    expect(titlesOf(response)).not.toContain("Lost Laptop");
+
+    for (const listing of response.body) {
+      expect(listing.distance_meters).toBeLessThanOrEqual(250);
+    }
+  });
+
+  it("includes listings on the radius boundary", async () => {
+    await createRadiusListings();
+
+    // Calculate the actual distance between the two locations.
+    const result = await pool.query(
+      `SELECT ST_Distance(
+        ST_SetSRID(
+          ST_MakePoint(a.longitude, a.latitude), 4326
+        )::geography,
+        ST_SetSRID(
+          ST_MakePoint(b.longitude, b.latitude), 4326
+        )::geography
+      ) AS distance
+      FROM campus_locations a
+      CROSS JOIN campus_locations b
+      WHERE a.name = $1 AND b.name = $2`,
+      ["Atkins Library", "Cone University Center"]
+    );
+
+    const boundary = Number(result.rows[0].distance);
+
+    expect(boundary).toBeGreaterThan(0);
+
+    // Exactly at the calculated boundary.
+    const onBoundary = await request(app)
+      .get("/api/listings")
+      .query({
+        nearLocationId: testListing.location_id,
+        radiusMeters: boundary
+      });
+
+    expect(onBoundary.status).toBe(200);
+    expect(titlesOf(onBoundary)).toContain("Lost Keys");
+
+    // Just outside the selected radius.
+    const outside = await request(app)
+      .get("/api/listings")
+      .query({
+        nearLocationId: testListing.location_id,
+        radiusMeters: boundary - 0.01
+      });
+
+    expect(outside.status).toBe(200);
+    expect(titlesOf(outside)).not.toContain("Lost Keys");
+
+    // Just inside the selected radius.
+    const inside = await request(app)
+      .get("/api/listings")
+      .query({
+        nearLocationId: testListing.location_id,
+        radiusMeters: boundary + 0.01
+      });
+
+    expect(inside.status).toBe(200);
+    expect(titlesOf(inside)).toContain("Lost Keys");
+  });
+
+  it("combines keyword search with radius search", async () => {
+    await createRadiusListings();
+
+    const response = await request(app)
+      .get("/api/listings")
+      .query({
+        q: "keys",
+        nearLocationId: testListing.location_id,
+        radiusMeters: 250
+      });
+
+    expect(response.status).toBe(200);
+    expect(titlesOf(response)).toEqual(["Lost Keys"]);
+  });
+
+  it("excludes listings without campus coordinates", async () => {
+    await createRadiusListings();
+
+    await pool.query(
+      "UPDATE listings SET location_id = NULL WHERE title = $1",
+      ["Lost Keys"]
+    );
+
+    const response = await request(app)
+      .get("/api/listings")
+      .query({
+        nearLocationId: testListing.location_id,
+        radiusMeters: 2000
+      });
+
+    expect(response.status).toBe(200);
+    expect(titlesOf(response)).not.toContain("Lost Keys");
+  });
+
+  it("preserves regular searches without a radius", async () => {
+    await createRadiusListings();
+
+    const response = await request(app)
+      .get("/api/listings");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toHaveLength(3);
+    expect(response.body[0].distance_meters).toBeUndefined();
+  });
+
+  it.each([
+    { radiusMeters: 250 },
+    { nearLocationId: 1 },
+    { nearLocationId: 999999, radiusMeters: 250 },
+    { nearLocationId: "abc", radiusMeters: 250 },
+    { nearLocationId: 1, radiusMeters: 0 },
+    { nearLocationId: 1, radiusMeters: -100 },
+    { nearLocationId: 1, radiusMeters: 5001 },
+    { nearLocationId: 1, radiusMeters: "abc" }
+  ])("rejects invalid radius parameters: %j", async (params) => {
+    const response = await request(app)
+      .get("/api/listings")
+      .query(params);
+
+    expect(response.status).toBe(400);
+  });
+
+});

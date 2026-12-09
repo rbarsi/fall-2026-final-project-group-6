@@ -27,9 +27,10 @@ function withoutSearchVector({ search_vector, ...listing }: any) {
     return listing;
 }
 
+
 router.get("/", async (req, res) => {
     try {
-        const { q } = req.query;
+        const { q, nearLocationId, radiusMeters } = req.query;
 
         if (q != undefined && typeof q !== "string") {
             return res.status(400).json({
@@ -47,25 +48,121 @@ router.get("/", async (req, res) => {
 
         let query = selectListingsWithCoordinates();
 
-        if (search) {
-            const searchQuery = sql`websearch_to_tsquery('english', ${search})`;
+        const radiusSearch =
+            nearLocationId !== undefined ||
+            radiusMeters !== undefined;
+
+        // Apply location-based searching
+        if (radiusSearch) {
+            if (
+                typeof nearLocationId !== "string" ||
+                typeof radiusMeters !== "string" ||
+                !/^\d+$/.test(nearLocationId) ||
+                !/^\d+(\.\d+)?$/.test(radiusMeters)
+            ) {
+                return res.status(400).json({
+                    error: "A valid campus location and radius are required."
+                });
+            }
+
+            const radius = Number(radiusMeters);
+
+            if (
+                !Number.isFinite(radius) ||
+                radius <= 0 ||
+                radius > 5000
+            ) {
+                return res.status(400).json({
+                    error: "Radius must be greater than 0 and at most 5000 meters."
+                });
+            }
+
+            const campusLocation =
+                await findCampusLocation(nearLocationId);
+
+            if (!campusLocation) {
+                return res.status(400).json({
+                    error: "Please choose a valid campus location."
+                });
+            }
+
+            // Geographic point for each listing
+            const listingPoint = sql`
+                ST_SetSRID(
+                    ST_MakePoint(
+                        campus_locations.longitude,
+                        campus_locations.latitude
+                    ),
+                    4326
+                )::geography
+            `;
+
+            // Geographic point selected by the user
+            const selectedPoint = sql`
+                ST_SetSRID(
+                    ST_MakePoint(
+                        ${campusLocation.longitude}::double precision,
+                        ${campusLocation.latitude}::double precision
+                    ),
+                    4326
+                )::geography
+            `;
+
+            const distance = sql<number>`
+                ST_Distance(
+                    ${listingPoint},
+                    ${selectedPoint}
+                )
+            `;
 
             query = query
-                .where(sql`listings.search_vector @@ ${searchQuery}`)
-                .orderBy(sql`ts_rank(listings.search_vector, ${searchQuery}) desc`)
+                .where(sql<boolean>`
+                    ST_DWithin(
+                        ${listingPoint},
+                        ${selectedPoint},
+                        ${radius}::double precision
+                    )
+                `)
+                .select(distance.as("distance_meters"))
+                .orderBy(distance, "asc");
+        }
+
+        // Preserve existing text searching
+        if (search) {
+            const searchQuery =
+                sql`websearch_to_tsquery('english', ${search})`;
+
+            query = query
+                .where(sql`
+                    listings.search_vector @@ ${searchQuery}
+                `)
+                .orderBy(sql`
+                    ts_rank(
+                        listings.search_vector,
+                        ${searchQuery}
+                    ) desc
+                `)
                 .orderBy("listings.created_at", "desc");
         }
 
+        // Stable ordering when distances are equal
+        if (radiusSearch) {
+            query = query.orderBy("listings.id", "asc");
+        }
+
         const listings = await query.execute();
+
         res.json(listings.map(withoutSearchVector));
 
     } catch (err) {
         console.error("FAILED to fetch listings:", err);
+
         res.status(500).json({
             error: "FAILED to fetch listings"
         });
     }
 });
+
 
 // Retrieve the photo attached to a listing
 router.get("/:id/photo", async (req, res) => {
@@ -121,7 +218,9 @@ router.get("/:id/photo", async (req, res) => {
 
         res.setHeader("Content-Type", photo.ContentType);
         res.setHeader("X-Content-Type-Options", "nosniff");
-        res.setHeader("Cache-Control", "no-store");
+        // A listing's photo never changes, so browsers can keep it for a day.
+        // This also keeps us under the storage provider's free daily download limit.
+        res.setHeader("Cache-Control", "private, max-age=86400");
 
         return res.send(Buffer.from(image));
 

@@ -150,15 +150,9 @@ export default function ListingForm() {
     };
 
     return (
-        <form onSubmit={handleSubmit} className="listing-form">
+        <form onSubmit={handleSubmit} className="card listing-form">
 
             <h2>Report Lost or Found Item.</h2>
-
-            {error && (
-                <div role="alert" className="form-error">
-                    {error}
-                </div>
-            )}
 
             {error && <p role="alert" className="form-error">{error}</p>}
 
@@ -198,11 +192,6 @@ export default function ListingForm() {
                         location_id: e.target.value
                     })
                 }
-                style={{
-                    padding: '8px',
-                    borderRadius: '4px',
-                    border: '1px solid #ccc'
-                }}
                 required
             >
                 <option value="">
@@ -241,11 +230,6 @@ export default function ListingForm() {
                         status: e.target.value
                     })
                 }
-                style={{
-                    padding: '8px',
-                    borderRadius: '4px',
-                    border: '1px solid #ccc'
-                }}
             >
                 <option value="lost">Lost</option>
                 <option value="found">Found</option>
@@ -278,20 +262,20 @@ export default function ListingForm() {
                 disabled={loading}
             />
 
-            <small style={{ color: '#667' }}>
+            <small className="form-hint">
                 Supported formats: JPEG, PNG and WebP.
                 Maximum file size: 5 MB.
             </small>
 
             {photoError && (
-                <div role="alert" style={{ color: 'red' }}>
-                    {photoError}
+                <div role="alert" className="photo-error">
+                    <p className="form-error">{photoError}</p>
 
                     <button
                         type="button"
+                        className="button-secondary"
                         onClick={removePhoto}
                         disabled={loading}
-                        style={{ marginLeft: '8px' }}
                     >
                         Continue without photo
                     </button>
@@ -300,41 +284,21 @@ export default function ListingForm() {
 
             {/* Display the selected image before submission */}
             {photo && photoPreview && (
-                <div
-                    style={{
-                        border: '1px solid #ccc',
-                        borderRadius: '8px',
-                        padding: '12px',
-                        margin: '10px 0'
-                    }}
-                >
+                <div className="photo-preview">
                     <img
                         src={photoPreview}
                         alt="Selected item preview"
-                        style={{
-                            width: '100%',
-                            maxHeight: '250px',
-                            objectFit: 'contain',
-                            borderRadius: '6px'
-                        }}
                     />
 
-                    <p style={{ fontSize: '13px' }}>
+                    <p className="form-hint">
                         {photo.name}
                     </p>
 
                     <button
                         type="button"
+                        className="button-danger"
                         onClick={removePhoto}
                         disabled={loading}
-                        style={{
-                            background: '#c62828',
-                            color: '#fff',
-                            border: 'none',
-                            padding: '8px 12px',
-                            borderRadius: '4px',
-                            cursor: 'pointer'
-                        }}
                     >
                         Remove Photo
                     </button>
