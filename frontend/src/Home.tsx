@@ -38,15 +38,6 @@ export function Home() {
         location_id: '',
     });
 
-    const getStatusStyle = (status: string): React.CSSProperties => {
-        switch (status) {
-            case 'lost': return { background: '#ffebee', color: '#c62828' };
-            case 'found': return { background: '#e8f5e9', color: '#2e7d32' };
-            case 'reunited': return { background: '#e3f2fd', color: '#1565c0' };
-            default: return { background: '#f5f5f5', color: '#667' };
-        };
-    }
-
     const handleStartEdit = (item: Listing) => {
         setEditingId(item.id);
         setEditForm({
@@ -184,7 +175,36 @@ export function Home() {
         )}
 
         <div className="listing-results">
-            {listings.map((item) => (
+            {listings.map((item) => {
+                let matchedLocation: CampusLocation | undefined;
+
+                if (item.location_id != null) {
+                    matchedLocation = locations.find((loc) => loc.id == item.location_id);
+                } else if (item.location) {
+                    const locationName = item.location;
+                    matchedLocation = locations.find(
+                        (loc) => loc.name.toLowerCase() == locationName.toLowerCase()
+                    );
+                }
+
+                const fallbackBuilding = locations.find(
+                    (b) => b.name.toLowerCase() === item.location?.toLowerCase()
+                );
+
+                const rawLat = (item as { latitude?: number | null }).latitude
+                    ?? (matchedLocation as { latitude?: number | null } | undefined)?.latitude
+                    ?? fallbackBuilding?.latitude;
+                const rawLng = (item as { longitude?: number | undefined })?.longitude
+                    ?? (matchedLocation as { longitude?: number | null} | undefined)?.longitude
+                    ?? fallbackBuilding?.longitude;
+
+                let coords: { lat: number, lng: number } | null = null;
+                if (typeof rawLat === 'number' && typeof rawLng === 'number') {
+                    coords = { lat: rawLat, lng: rawLng };
+                }
+
+
+                return (
                 <div key={item.id} className="listing-card">
                     {editingId == item.id ? (
                         <div className="form-stack">
@@ -304,14 +324,21 @@ export function Home() {
                         id={item.id}
                         title={item.title}
                         photoKey={item.photo_key}
-                        maxHeight={250}
                     />
 
-                    {item.location && (
-                        <p className="listing-location">Location: {item.location}</p>
-                    )}
-                    <p className="listing-description">{item.description}</p>
-
+                    {item.location && coords ? (
+                        <a
+                            href={`https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lng}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="button-link location-link"
+                            >
+                                Location: {item.location}
+                            </a>
+                        ) : item.location ? (
+                            <p className="listing-location">Location: {item.location}</p>
+                        ) : null}
+                        <p className="listing-description">{item.description}</p>
                     <div className="listing-actions">
                         <Link to={'/listings/' + item.id}>
                         View &amp; Comment
@@ -334,7 +361,8 @@ export function Home() {
                     </>
                   )}
                 </div>
-            ))}
+                );
+            })}
         </div>
         </section>
     );

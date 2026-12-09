@@ -72,6 +72,26 @@ button:hover,
   background: var(--green-dark);
 }
 
+.button-link.location-link,
+.button-link.location-link:hover {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: .5rem 0;
+  margin: .25rem 0 0;
+  border: 0;
+  transform: none;
+}
+
+.button-link.location-link {
+  color: #2563eb;
+  transition: color 0.15s ease;
+}
+
+.button-link.location-link:hover {
+  color: #60a5fa;
+}
+
 button:disabled {
   opacity: .6;
   cursor: not-allowed;
@@ -112,6 +132,10 @@ textarea:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: .5rem;
+}
+
+.button-link.form-error:hover {
+  color: var(--danger);
 }
 
 /* ===== Forms ===== */
