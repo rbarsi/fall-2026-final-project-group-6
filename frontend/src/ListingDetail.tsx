@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { type User } from "./auth";
 import { CommentSection } from "./Components/CommentSection";
 import { ListingPhoto } from "./Components/ListingPhoto";
+import { fetchLocations, type CampusLocation } from './locations';
 
 type Listing = {
     id: number;
@@ -10,20 +11,13 @@ type Listing = {
     category: string;
     description: string;
     location?: string;
+    location_id?: number | null;
     status?: string;
     listing_date?: string | null;
     reunited_on?: string | null;
     created_at?: string;
     photo_key?: string | null;
 };
-
-// Renders building as clickable link
-interface FocusTarget {
-    listingId: number;
-    lat: number;
-    lng: number;
-    nonce: number;
-}
 
 // Show a date-only value as the same calendar day
 function formatDateOnly(value: string) {
@@ -73,6 +67,14 @@ export function ListingDetail({
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+
+    const [locations, setLocations] = useState<CampusLocation[]>([]);
+
+    useEffect(() => {
+        fetchLocations()
+            .then(setLocations)
+            .catch(() => setLocations([]));
+    }, []);
 
     useEffect(() => {
         if (
@@ -132,6 +134,33 @@ export function ListingDetail({
             </div>
         );
     }
+
+     let matchedLocation: CampusLocation | undefined;
+    
+    if (listing.location_id != null) {
+            matchedLocation = locations.find((loc) => loc.id == listing.location_id);
+    } else if (listing.location) {
+            const locationName = listing.location;
+                    matchedLocation = locations.find(
+                    (loc) => loc.name.toLowerCase() == locationName.toLowerCase()
+                );
+    }
+    
+    const fallbackBuilding = locations.find(
+            (b) => b.name.toLowerCase() === listing.location?.toLowerCase()
+    );
+    
+    const rawLat = (listing as { latitude?: number | null }).latitude
+            ?? (matchedLocation as { latitude?: number | null } | undefined)?.latitude
+            ?? fallbackBuilding?.latitude;
+                const rawLng = (listing as { longitude?: number | undefined })?.longitude
+                    ?? (matchedLocation as { longitude?: number | null} | undefined)?.longitude
+                    ?? fallbackBuilding?.longitude;
+    
+            let coords: { lat: number, lng: number } | null = null;
+            if (typeof rawLat === 'number' && typeof rawLng === 'number') {
+                coords = { lat: rawLat, lng: rawLng };
+    }
     
 
     return (
@@ -152,6 +181,23 @@ export function ListingDetail({
                     maxHeight={450}
                 />
 
+            {listing.location && coords ? (
+            <a
+                href={`https://www.google.com/maps/search/?api=1&query=${coords.lat},${coords.lng}`}
+                   target="_blank"
+                    rel="noopener noreferrer"
+                    className="button-link location-link"
+            >
+                Location: {listing.location}
+            </a>
+                ) : listing.location ? (
+                    <p className="listing-location">Location: {listing.location}</p>
+            ) : (
+                    <p className="listing-location">Location: Not Specified</p>
+            )}
+
+                <p className="listing-description">{listing.description}</p>  
+
                 <p>
                     <strong>Status:</strong>{" "}
                     {statusLabel(listing)}
@@ -163,11 +209,6 @@ export function ListingDetail({
                 </p>
 
                 <p>
-                    <strong>Location:</strong>{" "}
-                    {listing.location || "Not specified"}
-                </p>
-
-                <p>
                     <strong>
                         {dateLabel(listing.status)}:
                     </strong>{" "}
@@ -176,10 +217,6 @@ export function ListingDetail({
                         ? formatDateOnly(listing.listing_date)
                         : "Not specified"}
                 </p>
-
-                
-
-                <p>{listing.description}</p>
 
                 {listing.created_at && (
                     <small>

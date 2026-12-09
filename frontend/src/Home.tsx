@@ -129,22 +129,6 @@ export function Home() {
 
     }, []);
 
-    const [FocusTarget, setFocusTarget] = useState<{
-        listingId: number;
-        lat: number;
-        lng: number;
-        nonce: number;
-    } | null>(null);
-
-    const onSelectLocation = (target: {
-        listingId: number;
-        lat: number;
-        lng: number;
-        nonce: number;
-    }) => {
-        setFocusTarget(target);
-    };
-
     return (
         <section className="listing-search">
 
@@ -349,7 +333,7 @@ export function Home() {
                             rel="noopener noreferrer"
                             className="button-link location-link"
                             >
-                                location: {item.location}
+                                Location: {item.location}
                             </a>
                         ) : item.location ? (
                             <p className="listing-location">Location: {item.location}</p>
